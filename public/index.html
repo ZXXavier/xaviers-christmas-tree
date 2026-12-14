@@ -15,7 +15,7 @@
 <link rel="preload" as="script" href="player.js?v=branch1">
 <link rel="preload" as="image" href="village.webp" media="(aspect-ratio > 4/5)">
 <link rel="preload" as="image" href="portrait.webp" media="(max-aspect-ratio: 4/5)">
-<link rel="stylesheet" href="style.css?v=branch1">
+<link rel="stylesheet" href="style.css?v=wish1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23ffdc87' d='M15 0l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -24,6 +24,7 @@
   <canvas id="scene" tabindex="0" data-label="tree" aria-label="Interactive Christmas tree. Drag or use the arrow keys to rotate. Pinch or scroll to zoom. Tap the star for fireworks."></canvas>
   <canvas id="fx"></canvas>
   <h1 data-label="greeting" aria-label="Merry Christmas"><canvas id="greeting" width="810" height="470"></canvas></h1>
+  <button id="lettersButton" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 6 12 14 21 6"/></svg><span data-text="readLetters">Read wishes</span></button>
   <div class="top-tools">
     <section id="music" data-label="music" aria-label="Christmas music on shuffle">
       <audio id="recording" autoplay preload="auto"></audio>
@@ -86,6 +87,12 @@
   <button class="close" data-label="close" aria-label="Close"></button>
   <div class="sigil">✧&ensp;✦&ensp;✧</div>
   <h2 id="wishTitle"><span data-text="wishTitle">A Christmas Wish</span></h2>
+  <div id="wishModes" role="group" data-label="wishMode">
+    <button id="privateMode" type="button" aria-pressed="true" data-text="privateTab">Private</button>
+    <button id="shareMode" type="button" aria-pressed="false" data-text="shareTab">Share</button>
+    <button id="readMode" type="button" aria-pressed="false" data-text="readTab">Read wishes</button>
+  </div>
+  <section id="privatePane">
   <form id="wishForm">
     <label for="letter"><span data-text="write">Write a wish to hang on the tree.</span></label>
     <div class="letter"><textarea placeholder="This Christmas, I wish…" id="letter" maxlength="60" rows="3" required></textarea><small id="count">0 / 60</small></div>
@@ -93,6 +100,41 @@
     <p class="caption" id="privacy"><span data-text="privacy">Your wish stays in this browser.</span></p>
   </form>
   <div id="keepsake" hidden><p id="message"></p><div class="actions"><button id="remove"><span data-text="remove">Remove</span></button><button id="rewrite" class="mainAction"><span data-text="edit">Edit wish</span></button></div></div>
+  </section>
+  <section id="sharePane" hidden>
+    <form id="shareForm" autocomplete="off">
+      <label for="publicLetter" data-text="publicIntro">What would you like to share?</label>
+      <div class="letter">
+        <textarea id="publicLetter" maxlength="60" rows="3" required dir="auto" aria-describedby="publicInfo"></textarea>
+        <small id="publicCount">0 / 60</small>
+      </div>
+      <label class="byName" for="nickname" data-text="signature">Nickname (optional)</label>
+      <input type="text" id="nickname" maxlength="20" dir="auto" autocomplete="off">
+      <input type="text" name="website" class="site-check" autocomplete="off" aria-hidden="true" tabindex="-1">
+      <p id="publicInfo" data-text="publicInfo">Anyone can read this wish and nickname. Leave out personal details. Withdraw it in this browser.</p>
+      <button class="mainAction" id="shareSubmit" type="submit" data-text="publish">Post publicly</button>
+    </form>
+    <div id="myPost" hidden>
+      <p data-text="yours">Your public wish</p>
+      <div class="paper"><p id="mineText" dir="auto"></p><bdi id="mineName"></bdi></div>
+      <button class="outlineAction" id="withdraw" type="button" data-text="withdraw">Withdraw wish</button>
+      <div id="confirmRemove" hidden>
+        <p data-text="sure">Remove this wish for everyone?</p>
+        <div class="actions"><button id="keepWish" type="button" data-text="keep">Keep</button><button class="mainAction" type="button" id="removePublic" data-text="yesRemove">Yes, withdraw</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="readPane" hidden>
+    <div id="postCard" class="paper" aria-live="polite" hidden><p id="postMessage" dir="auto"></p><bdi id="postName"></bdi></div>
+    <p id="noWishes" data-text="noWishes" hidden>No public wishes yet. Be the first to hang one.</p>
+    <div class="browse" hidden>
+      <button id="newer" data-label="newer" type="button">‹</button>
+      <span data-text="fromTree">From the tree</span>
+      <button id="older" data-label="older" type="button">›</button>
+    </div>
+    <button id="toShare" type="button" class="mainAction" data-text="toShare">Share a wish</button>
+  </section>
+  <p id="publicStatus" role="status" hidden></p>
 </dialog>
 <dialog id="snapshot" data-label="picture" aria-label="Christmas photo">
   <button class="close" data-label="close" aria-label="Close"></button>
@@ -100,12 +142,13 @@
   <div class="actions"><button id="retry"><span data-text="retake">Retake</span></button><a class="mainAction" id="download" download="Merry-Christmas.png"><span data-text="save">Save photo</span></a></div>
   <p class="caption" id="saveHint"><span data-text="saveTouch">You can also press and hold the photo to save it.</span></p>
 </dialog>
-<script src="locale.js?v=branch1"></script>
+<script src="locale.js?v=wish1"></script>
 <script src="player.js?v=branch1"></script>
 <script src="art.js?v=branch1"></script>
 <script src="card.js"></script>
 <script src="ornaments.js"></script>
 <script src="tree.js?v=branch1"></script>
-<script src="joy.js?v=branch1"></script>
+<script src="joy.js?v=wish1"></script>
+<script src="shared.js?v=wish1"></script>
 </body>
 </html>

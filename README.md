@@ -2,7 +2,17 @@
 
 [Open the interactive Christmas tree](https://christmas.zhangxiaxu.com/)
 
-Drag to rotate, pinch to zoom, and tap the star for fireworks. Explore four colour palettes, open a gift, make a wish, or save a snapshot. Wishes stay in the current browser.
+Drag to rotate, pinch to zoom, and tap the star for fireworks. Explore four colour palettes, open a gift, make a wish, or save a snapshot.
+
+## Wishes
+
+- **Private** keeps one heart in the current browser. Older private wishes stay local.
+- **Share** starts with an independent blank form. Posting publishes the text and optional nickname immediately. Reopen Share in the same browser to withdraw. Clearing site data removes the withdrawal key.
+- **Read wishes** opens public letters. The branches cycle through groups of twelve when the tree is visible. Tap a sealed envelope to read it, or browse older letters from the dialog.
+
+The Pages Function at `/api/wishes` uses a production D1 binding called `WISHES`. Its first request creates the tables and index in an empty database. Use a separate database for testing. Public changes are limited to the production origin. The static server below supports only the local features.
+
+The service limits publication per network address to one submission every 30 seconds and five per ten-minute window. It checks size, basic contact and link patterns, and a hidden form field. Rate counters use a keyed digest and are pruned on later submissions. Public listings return only ID, nickname and message. Only a hash of the browser's withdrawal key is stored in D1. To moderate a post, the owner can use Cloudflare D1 Studio to locate its ID in the wishes table and remove that row.
 
 ## Scene and language
 
@@ -24,4 +34,4 @@ Run `python3 -m http.server 8000 --directory public` from the repository root an
 
 Cloudflare Pages publishes the `public` directory from `main`. The production hostname is `christmas.zhangxiaxu.com`.
 
-A Pages Function in `functions/music/` serves byte ranges for audio seeking. Only `/music/*` goes through the function. For local playback tests with range support, use `npx wrangler pages dev public` from the project root.
+A Pages Function in `functions/music/` serves byte ranges for audio seeking. The routes file sends only music and public wish requests to functions. For local playback tests with range support, use `npx wrangler pages dev public` from the project root.

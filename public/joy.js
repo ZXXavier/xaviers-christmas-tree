@@ -208,6 +208,7 @@ function effects(){
   if(p.d>.88&&flash>.58)stamp(shine.el,x,y,width*1.46,light*.91)
  }
 
+ if(!sealed)window.sharedTree?.paint();
  if(snowAlpha>.002){
   const count=min(snow.length,floor(W*H/1760+125));
   for(let i=0;i<count;i++){
@@ -340,16 +341,17 @@ function bells(notes,spacing){
  }catch{} // Playback also works on devices without Web Audio.
 }
 document.addEventListener('visibilitychange',()=>{lastTime=0});
-// Wishes never leave the browser.
+// Private wishes never leave the browser.
 const wishes=$('wishes'),letter=$('letter'),wishKey='noel.lumiere.mywish.v1';
 try{wishText=localStorage.getItem(wishKey)||''}catch{const hint=$('privacy').firstElementChild;hint.dataset.text='temporary';hint.textContent=i18n.text('temporary')}
 function openWish(edit=false){
+ window.sharedTree?.privatePane();
  closePalette();const write=!wishText||edit;
  $('wishForm').hidden=!write;$('keepsake').hidden=write;
  $('message').textContent=wishText;
  if(write){letter.value=wishText;letter.oninput()}
  if(!wishes.open)wishes.showModal();
- if(write)letter.focus()
+ if(write&&edit)letter.focus()
 }
 $('wish').onclick=()=>openWish();$('rewrite').onclick=()=>openWish(true);
 letter.oninput=()=>{$('count').textContent=letter.value.length+' / 60';letter.setCustomValidity(letter.value&&!letter.value.trim()?i18n.text('needWish'):'')};
@@ -390,6 +392,8 @@ function at(x,y){
  if(giftAt(x,y))return [x,y,0,{kind:'gift'}];
  if(Math.hypot(x-X,y-topY)<max(28,scale*89))return 'top';
  if(wishPos&&Math.hypot(x-wishPos[0],y-wishPos[1])<max(23,wishPos[2]*.61))return 'heart';
+ const envelope=window.sharedTree?.at(x,y);
+ if(envelope)return envelope;
  let target=null,closest=1;
  for(const h of hit){
   const u=Math.hypot(x-h[0],y-h[1])/max(h[2],16);
@@ -401,6 +405,7 @@ function tap(x,y){
  const obj=at(x,y);retireHint();
  if(obj==='top'){blossom();return}
  if(obj==='heart'){openWish();return}
+ if(obj?.envelope){window.sharedTree.read(obj.envelope);return}
  if(t-lastTap<.34&&Math.hypot(x-previousTap[0],y-previousTap[1])<32){
   wantZoom=wantZoom>1.1?1:1.39;lastTap=-10;return
  }

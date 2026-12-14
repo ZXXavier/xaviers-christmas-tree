@@ -2,6 +2,38 @@
 // English is the default on first visit, regardless of the device locale.
 const i18n = (() => {
   const strings = {
+    wishMode: ["Wish options", "许愿选项"],
+    privateTab: ["Private", "仅自己"],
+    shareTab: ["Share", "公开挂上"],
+    readTab: ["Read wishes", "读心愿"],
+    publicIntro: ["What would you like to share?", "写一句想让大家看到的心愿"],
+    signature: ["Nickname (optional)", "昵称（选填）"],
+    anonymous: ["Anonymous", "匿名"],
+    publicInfo: ["Your wish and nickname will be public immediately. Leave out personal details. To withdraw, use this browser before clearing site data.", "心愿和昵称会立即公开，请勿填写个人信息。请在清除网站数据前用此浏览器撤回。"],
+    publish: ["Post publicly", "公开挂到树上"],
+    yours: ["Your public wish", "你公开挂上的心愿"],
+    withdraw: ["Withdraw wish", "撤回公开心愿"],
+    sure: ["Remove this wish for everyone?", "确定要从大家的树上撤回这条心愿吗？"],
+    keep: ["Keep", "保留"],
+    yesRemove: ["Yes, withdraw", "确认撤回"],
+    noWishes: ["No public wishes yet. Be the first to hang one.", "还没有公开心愿，来挂上第一封吧。"],
+    newer: ["Newer wish", "上一封心愿"],
+    older: ["Older wish", "下一封心愿"],
+    fromTree: ["From the tree", "来自许愿树"],
+    toShare: ["Share a wish", "我也要许愿"],
+    publicDone: ["Your wish is on the tree for everyone to read.", "已挂上信封，大家都能读到你的心愿了"],
+    withdrawn: ["Your public wish has been withdrawn.", "你的公开心愿已撤回"],
+    checking: ["Loading wishes…", "正在读取心愿……"],
+    posting: ["Hanging your wish…", "正在挂上心愿……"],
+    removing: ["Withdrawing your wish…", "正在撤回心愿……"],
+    slow: ["Please wait a little before posting again.", "请稍后再试。同一网络每 30 秒最多 1 条，10 分钟最多 5 条。"],
+    invalid: ["Please enter a wish of up to 60 characters.", "请输入不超过 60 个字符的心愿。"],
+    filtered: ["Please remove links, contact details and repeated characters.", "请去掉网址、联系方式或大量重复字符。"],
+    offline: ["Couldn’t reach the tree. Please try again.", "暂时无法连接许愿树，请稍后重试。"],
+    storage: ["Allow site storage to keep your withdrawal key, or make a private wish.", "浏览器需要保存撤回凭证，请允许网站存储，或选择仅自己可见。"],
+    already: ["You already have a public wish. Withdraw it before posting a new one.", "你已挂过一条公开心愿，撤回后可以重新发布。"],
+    readLetters: ["Read wishes", "读心愿"],
+    missing: ["This wish is no longer on the tree.", "这条心愿已不在树上。"],
     greeting: ["Merry Christmas", "圣诞快乐"],
     greetingCard: ["Merry Christmas · Xavier", "圣诞快乐 · Xavier"],
     tree: ["Interactive Christmas tree. Drag or use the arrow keys to rotate. Pinch or scroll to zoom. Tap the star for fireworks.", "互动圣诞树。拖动或按左右键旋转，双指、滚轮或加减键缩放，轻触树枝点亮灯光，轻触树顶星星让星光绽放。"],
@@ -84,6 +116,8 @@ const i18n = (() => {
     document.getElementById('card').alt = text('alt');
     const letter = document.getElementById('letter');
     letter.placeholder = text('letter');
+    document.getElementById('publicLetter').placeholder=text('letter');
+    document.getElementById('nickname').placeholder=text('anonymous');
     if (letter.validity.customError) letter.setCustomValidity(text('needWish'));
     document.querySelectorAll('.lang-switch').forEach(btn => {
       btn.lang = chinese ? 'en' : 'zh-CN';
