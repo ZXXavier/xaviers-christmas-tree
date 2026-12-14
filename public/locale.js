@@ -1,0 +1,101 @@
+'use strict';
+// English is the default on first visit, regardless of the device locale.
+const i18n = (() => {
+  const strings = {
+    greeting: ["Merry Christmas", "圣诞快乐"],
+    greetingCard: ["Merry Christmas · Xavier", "圣诞快乐 · Xavier"],
+    tree: ["Interactive Christmas tree. Drag or use the arrow keys to rotate. Pinch or scroll to zoom. Tap the star for fireworks.", "互动圣诞树。拖动或按左右键旋转，双指、滚轮或加减键缩放，轻触树枝点亮灯光，轻触树顶星星让星光绽放。"],
+    music: ["Christmas music on shuffle", "圣诞音乐 · 随机播放"],
+    seek: ["Song position", "歌曲进度"],
+    prev: ["Previous track", "上一首"],
+    play: ["Play music", "播放音乐"],
+    next: ["Next track", "下一首"],
+    settings: ["Scene controls", "场景设置"],
+    snowOff: ["Turn off snow", "关闭飘雪"],
+    full: ["Full screen", "全屏欣赏"],
+    actions: ["Tree activities", "圣诞树互动"],
+    palette: ["Choose a color theme", "选择灯光主题"],
+    unwrap: ["Open the card, play music and light up the tree", "拆开贺卡，播放音乐并点亮圣诞树"],
+    close: ["Close", "关闭"],
+    picture: ["Christmas photo", "圣诞留影"],
+    rotate: ["Drag to rotate", "拖动旋转"],
+    zoom: ["Scroll to zoom", "滚轮缩放"],
+    touch: ["Tap to light up", "轻触点亮"],
+    theme: ["Themes", "换装"],
+    spark: ["Fireworks", "绽放"],
+    wish: ["Wish", "许愿"],
+    photo: ["Photo", "拍照"],
+    open: ["Open card", "拆开贺卡"],
+    wishTitle: ["A Christmas Wish", "圣诞星愿"],
+    write: ["Write a wish to hang on the tree.", "写下心愿，把它挂在圣诞树上。"],
+    hang: ["Hang my wish", "挂上心愿"],
+    privacy: ["Your wish stays in this browser.", "心愿仅保存在此浏览器中"],
+    remove: ["Remove", "摘下"],
+    edit: ["Edit wish", "改写心愿"],
+    retake: ["Retake", "重拍"],
+    save: ["Save photo", "保存照片"],
+    saveTouch: ["You can also press and hold the photo to save it.", "也可以长按照片保存到相册"],
+    title: ["Xavier’s Christmas Tree", "Xavier 的圣诞树"],
+    pause: ["Pause music", "暂停音乐"],
+    retry: ["Retry playback", "重新播放"],
+    musicUnavailable: ["Music is unavailable right now.", "音乐暂时无法播放"],
+    loadError: ["Couldn’t load the music.", "音乐加载失败"],
+    snowOn: ["Turn on snow", "开启飘雪"],
+    exit: ["Exit full screen", "退出全屏"],
+    pinch: ["Pinch to zoom", "双指缩放"],
+    ruby: ["Cranberry", "鎏金红"],
+    ice: ["Frost", "冰雪蓝"],
+    rose: ["Rose", "玫瑰粉"],
+    northern: ["Aurora", "极光紫"],
+    letter: ["This Christmas, I wish…", "这个圣诞，我希望……"],
+    needWish: ["Please write a wish.", "请写下你的心愿"],
+    temporary: ["Your wish is only visible until you close this page.", "本次心愿仅在页面打开期间可见"],
+    saved: ["Tap the heart to read your wish.", "轻触树上的爱心，重温心愿"],
+    once: ["Your wish will stay until you close this page.", "心愿已挂上，仅在本次打开时保留"],
+    gone: ["Wish removed.", "已摘下心愿"],
+    alt: ["My Christmas tree", "我的圣诞树照片"],
+    saveMouse: ["You can also right-click the photo to save it.", "也可以右键点击照片，选择“图片另存为”"],
+    gift0: ["Sweet dreams tonight. A surprise tomorrow.", "愿你今夜好梦，明早有惊喜"],
+    gift1: ["May every snowfall bring good news.", "愿每一场雪，都带来好消息"],
+    gift2: ["May the ones you miss find their way home.", "愿你想见的人，刚好也想见你"],
+    gift3: ["Here’s to a bright new year.", "愿你新的一年，自由又闪亮"],
+    gift4: ["Merry Christmas! May the world be kind to you.", "圣诞快乐，愿你被温柔以待"],
+  };
+  const pref = 'xavier.christmas.language';
+  let chinese = false;
+  try { chinese = localStorage.getItem(pref) === 'zh'; } catch {}
+  const text = key => strings[key]?.[chinese ? 1 : 0] ?? key;
+  const label = (el, key) => {
+    el.dataset.label = key;
+    el.setAttribute('aria-label', text(key));
+    if (el.hasAttribute('title')) el.title = text(key);
+  };
+  const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
+  document.querySelector('#scaleHint span').dataset.text = touch ? 'pinch' : 'zoom';
+  document.querySelector('#saveHint span').dataset.text = touch ? 'saveTouch' : 'saveMouse';
+  function refresh() {
+    document.documentElement.lang = chinese ? 'zh-CN' : 'en';
+    document.title = text('title');
+    document.getElementById('world').setAttribute('aria-label', document.title);
+    document.querySelectorAll('[data-text]').forEach(el => { el.textContent = text(el.dataset.text); });
+    document.querySelectorAll('[data-label]').forEach(el => label(el, el.dataset.label));
+    document.getElementById('card').alt = text('alt');
+    const letter = document.getElementById('letter');
+    letter.placeholder = text('letter');
+    if (letter.validity.customError) letter.setCustomValidity(text('needWish'));
+    document.querySelectorAll('.lang-switch').forEach(btn => {
+      btn.lang = chinese ? 'en' : 'zh-CN';
+      btn.querySelector('span').textContent = chinese ? 'EN' : '中文';
+      btn.title = chinese ? 'Switch to English' : '切换至中文';
+      btn.setAttribute('aria-label', btn.title);
+    });
+  }
+  document.querySelectorAll('.lang-switch').forEach(btn => btn.onclick = () => {
+    chinese = !chinese;
+    try { localStorage.setItem(pref, chinese ? 'zh' : 'en'); } catch {}
+    refresh();
+    window.resize?.();
+  });
+  refresh();
+  return { text, label };
+})();

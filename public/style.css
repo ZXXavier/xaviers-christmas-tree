@@ -2,7 +2,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body,h1,p,h2{margin:0}
-body{background:#040e28 url(winter.png) center/100% 100% no-repeat;overflow:hidden;overscroll-behavior:none;color:#fff7e5;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei","Noto Sans CJK SC",sans-serif}
+body{background:#040e28 url(village.webp) center/100% 100% no-repeat;overflow:hidden;overscroll-behavior:none;color:#fff7e5;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei","Noto Sans CJK SC",sans-serif}
 main{position:fixed;inset:0;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{width:100%;height:100%;position:absolute;inset:0;display:block;pointer-events:none}
 #scene{pointer-events:auto;cursor:grab;outline:none;touch-action:none}
@@ -246,3 +246,63 @@ small{position:absolute;right:14px;bottom:8px;color:#bdc9df;font-size:12px}
 @keyframes light-tree{0%{opacity:0;filter:brightness(.55)}65%{opacity:1;filter:brightness(1.24)}100%{filter:none}}
 @keyframes welcome-ui{0%,42%{opacity:0}100%{opacity:1}}
 @media(max-height:460px){.keepsake{width:min(86vw,70svh)}#openCard{gap:16px}.open-label{height:42px;font-size:15px}}
+
+/* Match the language control to the gold and blue scene tools. */
+button.lang-switch{
+  gap:6px;width:auto;height:44px;min-width:80px;background:#0b1a34cb;border-radius:30px;
+  color:#fff1d1;border:1px solid #ebcd9078;letter-spacing:.03em;font-size:14px;font-weight:500;
+  backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)
+}
+.lang-switch svg{height:18px;width:18px;color:var(--gold)}
+#arrival .lang-switch{position:absolute;right:max(3.4vw,env(safe-area-inset-right),15px);top:max(4.8svh,env(safe-area-inset-top),15px)}
+.immersed .lang-switch{visibility:hidden}
+#note{text-wrap:balance;white-space:normal;min-width:min(88vw,305px);max-width:90vw;text-align:center}
+html:lang(en) :is(button,a,.hint,#note,#colors button){letter-spacing:.018em}
+html:lang(en) .hint{font-size:14px}
+html:lang(en) h2{letter-spacing:0;font-family:Georgia,"Times New Roman",serif;font-size:30px}
+html:lang(en) nav{gap:2px;padding:6px 14px}
+html:lang(en) nav button{width:clamp(128px,10vw,154px);gap:8px;font-size:15px}
+html:lang(en) nav #spark{width:142px}
+html:lang(en) #colors button{width:94px}
+html:lang(en) #note{font-size:15px}
+html:lang(en) .open-label{letter-spacing:.02em}
+html:lang(en) #message{font-family:Georgia,serif}
+@media(min-width:1141px) and (max-width:1310px) {
+  .top-tools{flex-direction:column;align-items:flex-end;gap:10px}
+}
+@media(max-width:820px),(max-height:620px){
+  button.lang-switch{height:37px;min-width:68px;font-size:13px;gap:4px}
+  .lang-switch svg{height:16px;width:16px}
+}
+@media(max-width:720px),(max-height:620px){
+  html:lang(en) nav{width:min(94vw,445px);padding:3px 7px;height:62px}
+  html:lang(en) nav button,html:lang(en) nav #spark{width:25%;min-width:0;flex-direction:column;gap:2px;font-size:12px;line-height:1.15;letter-spacing:0}
+  html:lang(en) nav svg{width:21px;height:21px}
+  html:lang(en) .hint{font-size:clamp(10px,3vw,13px);gap:clamp(6px,2vw,12px);text-shadow:0 1px 6px #000c22,0 1px 2px #000}
+  html:lang(en) #colors button{font-size:12px;width:min(22vw,88px);letter-spacing:0}
+  html:lang(en) #note{width:max-content;font-size:13px;max-width:94vw;padding:8px 15px}
+}
+@media(max-width:565px) and (min-height:486px){
+  .utilities .lang-switch{order:-1}
+  .top-tools .utilities{gap:7px}
+  .top-tools{gap:8px}
+  .utilities .lang-switch{min-width:60px}
+  .utilities .lang-switch svg{display:none}
+}
+@media(max-width:480px) and (max-aspect-ratio:3/4){
+  .top-tools .utilities .lang-switch{position:fixed;left:4.5vw;top:max(13.6svh,calc(4svh + 18vw),calc(env(safe-area-inset-top) + 18vw));min-width:68px}
+  .top-tools .utilities .lang-switch svg{display:block}
+}
+@media(max-height:680px){html:lang(en) nav{height:52px}}
+@media(max-height:485px){
+  html:lang(en) nav{width:min(92vw,410px);height:45px}
+  html:lang(en) nav button,html:lang(en) nav #spark{flex-direction:row;gap:4px;font-size:12px}
+  html:lang(en) nav svg{width:17px;height:17px}
+  .top-tools .utilities{gap:6px}
+  .utilities button,.utilities button.lang-switch{height:34px;width:34px}
+  .utilities button.lang-switch{min-width:46px}
+  .utilities button.lang-switch svg{display:none}
+  html:lang(en) h2{font-size:21px}
+}
+
+@media(max-aspect-ratio:4/5){body{background-image:url(portrait.webp)}}

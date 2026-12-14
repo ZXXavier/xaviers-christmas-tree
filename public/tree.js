@@ -34,22 +34,25 @@ function renderer(el){
   }
  }
  const atlas=document.createElement('canvas');atlas.width=atlas.height=2048;
- let x=2,y=2,row=0;const g=atlas.getContext('2d');
+ // Transparent gutters keep the filtered needles and fine ornament details separate.
+ const pad=16;
+ let x=pad,y=pad,row=0;const g=atlas.getContext('2d');
  for(const s of [...spriteList].sort((a,b)=>b.h-a.h)){
-  if(x+s.w+2>2048){x=2;y+=row+4;row=0}
-  if(y+s.h+2>2048)throw Error('atlas overflow');
+  if(x+s.w+pad>2048){x=pad;y+=row+pad*2;row=0}
+  if(y+s.h+pad>2048)throw Error('atlas overflow');
   g.drawImage(s.el,x,y);s.u=x/2048;s.v=y/2048;s.U=(x+s.w)/2048;s.V=(y+s.h)/2048;
-  x+=s.w+4;row=max(row,s.h)
+  x+=s.w+pad*2;row=max(row,s.h)
  }
  const program=gl.createProgram();
  function shader(type,code){const sh=gl.createShader(type);gl.shaderSource(sh,code);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
  shader(gl.VERTEX_SHADER,'attribute vec4 xyuv; attribute vec4 rgba; uniform vec2 factor; varying mediump vec2 uv; varying mediump vec4 tint; void main(){gl_Position=vec4(xyuv.xy*factor+vec2(-1.,1.),0.,1.);uv=xyuv.zw;tint=rgba;}');
- shader(gl.FRAGMENT_SHADER,'precision mediump float; varying mediump vec2 uv; varying mediump vec4 tint; uniform sampler2D sprites; void main(){gl_FragColor=texture2D(sprites,uv)*tint;}');
+ shader(gl.FRAGMENT_SHADER,'precision mediump float; varying mediump vec2 uv; varying mediump vec4 tint; uniform sampler2D sprites; void main(){gl_FragColor=texture2D(sprites,uv,-.32)*tint;}');
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
  const artTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,artTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  // Start with an opaque landscape so additive light survives page compositing and PNG capture.
  const baseTexture=gl.createTexture(),quad={u:0,v:0,U:1,V:1};let seen=-1;
  gl.bindTexture(gl.TEXTURE_2D,baseTexture);
@@ -99,36 +102,34 @@ let imprint='',lastRender=-5,landVersion=0;
 let flying=-10,flareTime=-12,changing=-8,wave=-10,waveY=0,wishText='',wishPos=null,hit=[],snowing=true;
 const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const grove=[],rnd=seed(9391),touches=new Map();
-const bgImg=new Image();bgImg.onload=()=>backdrop();bgImg.src='winter.png';
+const bgImg=new Image();
+bgImg.onload=()=>backdrop();
 function backdrop(){
- if(!W)return;landVersion++;
+ if(!W)return;
+ const portrait=matchMedia('(max-aspect-ratio: 4/5)').matches;
+ const source=portrait?'portrait.webp':'village.webp';
+ if(bgImg.getAttribute('src')!==source)bgImg.src=source;
+ landVersion++;
  bg.setTransform(D,0,0,D,0,0);
  bg.fillStyle='#03112f';bg.fillRect(0,0,W,H);
- const horizon=Y-H*.031;let high=horizon/.789;
- if(bgImg.naturalWidth){
-  const w=bgImg.naturalWidth,h=bgImg.naturalHeight;
-  if(W/H>=1.12)bg.drawImage(bgImg,0,0,W,high);
-  else{
-   // Render a sky crop above the valley on narrow screens to keep pines in proportion.
-   const tall=min(high,W/1.13),off=horizon-.789*tall;
-   const transition=.29*tall,skyW=h*(W/high)*.65;
-   bg.save();
-   bg.drawImage(bgImg,(w-skyW)/2,0,skyW,h*.56,0,0,W,off+transition+2);
-   const valley=document.createElement('canvas');valley.width=land.width;valley.height=Math.ceil(tall*D);
-   const ctx=valley.getContext('2d');
-   ctx.drawImage(bgImg,0,0,valley.width,valley.height);
-   ctx.globalCompositeOperation='destination-in';
-   ctx.fillStyle=gradient(ctx,0,0,0,transition*D,'#0000','#000');ctx.fillRect(0,0,valley.width,valley.height);
-   bg.drawImage(valley,0,off,W,tall);
-   bg.restore();high=off+tall;
-  }
-  if(high<H)bg.drawImage(bgImg,0,h*.866,w,h*.134,0,high-.134*min(high,W/1.13),W,H-high+.134*min(high,W/1.13)+1)
+ if(bgImg.complete&&bgImg.naturalWidth){
+  const ratio=portrait?.56:1.78;
+  const width=max(W,H*ratio*.76),height=max(H,W/ratio*.83);
+  bg.drawImage(bgImg,X-width*.5,(H-height)*.73,width,height);
  }
- bg.fillStyle=gradient(bg,0,0,0,H,'#00051742',[.5,'#040f2300'],[.746,'#080f1a09'],[.84,'#0a112c3d'],'#00071eea');bg.fillRect(0,0,W,H);
+ bg.fillStyle=gradient(bg,0,0,0,H,'#00051c47',[.28,'#040f2300'],[.77,'#0b162800'],[.88,'#06112965'],'#00061ee3');
+ bg.fillRect(0,0,W,H);
+ if(world.inert)return;
+ if(portrait){
+  bg.save();bg.translate(W*.15,H*.075);bg.scale(1,.76);
+  halo(bg,0,0,W*.29,['#000820b5','#020c2559','#030c2100']);
+  bg.restore()
+ }
  bg.save();bg.translate(X,Y);bg.scale(S*slim,S);
- halo(bg,0,-503,746,['#a7f8ff24','#42afee15','#399eff00']);bg.scale(1,.152);
- halo(bg,0,0,780,['#ffd98ac7','#f7aa6c71','#ff973f00']);
- halo(bg,0,6,556,['#110e1ff7','#191838e2','#0d183800']);
+ halo(bg,0,-460,702,['#ffc98128','#7dcafe1f','#399eff00']);
+ bg.scale(1,.15);
+ halo(bg,0,0,756,['#ffd89bd0','#ffbb7769','#ff973f00']);
+ halo(bg,0,6,537,['#110e1fff','#191838c9','#0d183800']);
  bg.restore()
 }
 function resize(){
@@ -136,7 +137,7 @@ function resize(){
  W=world.clientWidth;H=world.clientHeight;D=min(devicePixelRatio||1,2.35,sqrt(2850000/(W*H)));
  for(const layer of [scene,fx,land]){layer.width=Math.round(W*D);layer.height=Math.round(H*D)}
  X=W*.5;const navTop=document.querySelector('nav').getBoundingClientRect().top;
- Y=min(H*.821,navTop-(H>680?55:H>485?24:17));
+ Y=min(H*.818,navTop-(H>680?max(61,H*.072):H>485?24:17));
  slim=clamp(.51+W/H*.61,.754,1);
  // Keep the star clear of the compact player even on short, square screens.
  const player=$('music').getBoundingClientRect();
@@ -154,11 +155,11 @@ function place(kind,a,r,y,size,k=0){
 function radius(y){return 468*pow(clamp(1-y/1035),.91)}
 function buildTree(){
  for(let level=0;level<18;level++){
-  const y0=78+level*53.4,R=radius(y0),nt=floor(6+R/23);
+  const y0=85+level*53.3,R=radius(y0),nt=floor(6+R/23);
   const offset=rnd()*TAU;
   for(let i=0;i<nt;i++){
    const a=offset+TAU*(i+rnd()*.23)/nt,sa=sin(a),ca=cos(a);
-   const y=y0+32*(rnd()-.5),L=R*(.87+.17*rnd()),length=min(253,56+L*.62);
+   const y=y0+45*(rnd()-.5),L=R*(.875+.20*rnd()+.07*cos(level*2.32)),length=min(253,56+L*.62);
    const alt=(.68+rnd()*.45)*min(1,.55+R/350);
    for(let j=0;j<10;j++){
     const p=.18+j*.079,side=(j%2?1:-1),rt=L*(p*.89),o=side*(.5+rnd()*.5)*(1-p)*min(120,L*.46);
@@ -169,17 +170,18 @@ function buildTree(){
     b.inside=j<4;b.x+=ca*o;b.z-=sa*o;
     b.ax=sa*start+ca*(o-v);b.az=ca*start-sa*(o-v);b.ay=h+length*(.08+rnd()*.2)*alt;
     b.len=sqrt((b.x-b.ax)**2+(b.z-b.az)**2+(b.y-b.ay)**2);
-    const light=(.31+p*.50)*(rnd()*.48+.74);
+    const light=(.21+p*.62)*(rnd()*.58+.68);
     b.tint=schemes.map(s=>s.t.map(v=>v*light))
    }
    // Extra upright sprays break the contour at the ends of the boughs.
    for(let j=0;j<4;j++){
-    const p=.72+.28*rnd(),h=y+length*(1-p)*.23+(rnd()-.5)*42;
+    const p=.78+.22*rnd(),h=y+length*(1-p)*.23+(rnd()-.5)*42;
     const b=place('fir',a+(rnd()-.5)*.36,L*p,h,0,floor(rnd()*6));
-    const span=(.15+.18*rnd())*length;
+    const span=(.20+.195*rnd())*length;
     b.ax=b.x-sa*span+ca*span*(rnd()-.5);b.az=b.z-ca*span+sa*span*(rnd()-.5);
-    b.ay=h+span*(rnd()-.53);b.len=sqrt((b.x-b.ax)**2+(b.z-b.az)**2+(b.y-b.ay)**2);
-    const light=.66+rnd()*.56;b.tint=schemes.map(s=>s.t.map(v=>v*light))
+    b.ay=h+span*(rnd()-.38);b.len=sqrt((b.x-b.ax)**2+(b.z-b.az)**2+(b.y-b.ay)**2);
+    b.frost=b.phase>.51&&p>.81;
+    const light=.61+rnd()*.61;b.tint=schemes.map(s=>s.t.map(v=>v*light))
    }
   }
  }
@@ -187,34 +189,43 @@ function buildTree(){
   const b=place('fir',i*2.4,22*(1-i/19),954+i*3.7,0,i%6);
   b.ax=0;b.az=0;b.ay=b.y-66;b.len=72;b.tint=schemes.map(s=>s.t)
  }
- // Stagger ornament rows to keep silhouettes distinct as the tree turns.
- for(let row=0;row<14;row++){
-  const level=125+row*61.2,n=Math.round(radius(level)/17)+1,offset=row*2.41;
+ // Stagger the hanging decorations, leaving space for the two strands.
+ const decorations=[];
+ const kinds=['ball','bow','ball','ice','ball','ball','bell','ball','cane','ball','star','ball','ball','bow','ball','ice','ball','cane','ball','bell'];
+ for(let row=0;row<13;row++){
+  const level=130+row*66,n=Math.round(radius(level)/19)+1,offset=row*2.41;
   for(let j=0;j<n;j++){
-   const a=(j+.42*rnd())/n*TAU+offset,y=level+(rnd()-.5)*41,pick=rnd();
-   const type=pick<.128?'star':'ball',size=(33+30*rnd())*min(1,1.43-y*.00088);
-   const r=radius(y)*(.92+.07*rnd());
-   place(type,a,r,y,type==='star'?size*.88:size, [0,1,0,3,2,1,4,0][floor(rnd()*8)])
+   const a=(j+.24*rnd())/n*TAU+offset,y=level+(rnd()-.5)*22+24*cos(a*2+row*.62);
+   const r=radius(y)*(.93+.075*rnd())+2;
+   const x=r*sin(a),z=r*cos(a);
+   const sizes={bow:91,cane:72,bell:52,ice:53,star:51,ball:48};
+   // Leave a gap around each piece and separate repeated shapes on the same branch.
+   const variation=(.89+.32*rnd())*min(1,1.52-y*.00093);
+   const fits=k=>decorations.every(o=>{
+    if(y-o.y>195)return true;
+    const gap=(o.size+sizes[k]*variation)*.48+(o.kind===k&&k!=='ball'?89:0);
+    return (x-o.x)**2+(z-o.z)**2+(y-o.y)**2>gap*gap
+   });
+   let kind=kinds[(j+row*13)%kinds.length];
+   if(!fits(kind))kind=['ice','star','ball'].find(fits);
+   const color=[0,1,0,3,2,1,4,0][floor(rnd()*8)];
+   if(kind)decorations.push(place(kind,a,r,y,sizes[kind]*variation,color))
   }
  }
- for(let i=0;i<570;i++){
+ for(let i=0;i<485;i++){
   const y=92+(1-pow(rnd(),.65))*888;
-  place('light',rnd()*TAU,radius(y)*(.79+.26*rnd()),y,3+10*rnd(),rnd()<.72?0:1)
+  place('light',rnd()*TAU,radius(y)*(.76+.28*rnd()),y,3+7*rnd(),rnd()<.69?0:1)
  }
- for(let strand=0;strand<3;strand++){
-  const count=[500,346,1875][strand];
+ for(let strand=0;strand<2;strand++){
+  const count=strand?545:266;
   let prev;
   for(let i=0;i<count;i++){
-   const u=i/count,a=(u*5.23-.32)*TAU;
-   const spread=strand===2?pow(rnd(),1.25)*65:0;
-   const y=116+u*834-21*cos(2*a+.34)+8*sin(3*a+.33)+(strand===1?22+19*cos(a-.5):0)+spread*(rnd()-.52);
-   const r=radius(y)*1.013+10+9*sin(a*3)+(strand===1?4:0)+spread*(rnd()-.4);
-   const b=place('garland',a,r,y,strand===0?4+rnd()*3:strand===1?3+rnd()*1.5:1.2+rnd()*2.6,strand);
-   b.u=u;if(strand<2)b.prev=prev;prev=b
+   const u=i/count,a=(u*5.18-.31)*TAU;
+   const y=104+u*829-24*cos(3*a+.29)+8*sin(2*a+.33)+(strand?23+15*cos(a-.4):0);
+   const r=radius(y)*1.01+8+6*sin(a*3)+(strand?4:0);
+   const b=place('garland',a,r,y,(strand?7+rnd()*2:8+rnd()*3)*(1-.38*u),strand);
+   b.u=u;b.prev=prev;prev=b
   }
- }
- for(const [x,z,h,k] of [[-362,190,119,0],[-294,282,92,1],[-407,247,61,1],[-217,300,68,2],[335,241,115,2],[394,196,78,1],[252,315,81,1],[362,308,51,0]]){
-  const g=place('gift',0,z,0,h,k);g.x=x
  }
 }
 buildTree();
@@ -239,7 +250,6 @@ function drawScene(force=false){
  // Perspective orbit and projection into CSS pixels.
  for(let i=0;i<grove.length;i++){
   const o=grove[i];let x=o.x*ca+o.z*sa,z=o.z*ca-o.x*sa;
-  if(o.kind==='gift'){x=o.x;z=o.z}
   const q=4400/(4400-z);
   o.sx=X+x*mx*q;o.sy=pivot+((243-o.y)*q-243+lean*z/4300)*m;o.q=q;o.depth=z;
   if(o.kind==='fir'){
@@ -247,29 +257,27 @@ function drawScene(force=false){
    o.ex=X+(o.ax*ca+o.az*sa)*mx*aq;
    o.ey=pivot+((243-o.ay)*aq-243+lean*az/4300)*m;
    o.depth=z*.7+az*.3
-  }else if(o.kind==='gift')o.depth=z+1000;
+  }
  }
  grove.sort((a,b)=>a.depth-b.depth);
  illuminate(X,topY,525*m,c.amber,.38);
- illuminate(X,topY,507*m,c.lemon,.82,507*m,t*.047,rays);
+ illuminate(X,topY,507*m,c.lemon,.58,507*m,t*.047,rays);
  for(let j=0;j<7;j++)render.draw(soft,X,pivot-(128+j*123)*m,(900-j*107)*mx,413*m,0,.94,[.015,.1,.085]);
  render.draw(soft,X,pivot,372*mx,71*m,0,1,black);
  render.draw(trunk,X,pivot-79*m,128*mx,166*m);
  for(const o of grove){
   if(render.software&&o.inside)continue;
-  if(o.depth<0 && o.kind!=='gift' && -o.depth>o.range*(o.kind==='fir'?.56:.42))continue;
+  if(o.depth<0&&-o.depth>o.range*(o.kind==='fir'?.56:.28))continue;
   const x=o.sx,y=o.sy,s=m*o.q,w=s*o.size;
   if(o.kind==='fir'){
    const dx=x-o.ex,dy=y-o.ey,dist=sqrt(dx*dx+dy*dy),len=o.len*s;
    const hei=dist*.89+len*.449,wid=len*(.86+.22*o.phase);
    render.draw(pine[o.k],x-dx*.5,y-dy*.5,wid,hei,Math.atan2(dx,-dy),1,o.tint[mode]);
+   if(o.frost){
+    const wide=len*(.81+.22*o.phase);
+    render.draw(snowCaps[o.k%4],x-dx*.22,y-dy*.22-len*.18,wide,wide*.36,dx*dy/(dist*dist+.01)*1.05,.84)
+   }
    continue
-  }
-  if(o.kind==='gift'){
-   render.draw(soft,x,y,w*2.2,w*.49,0,.97,black);
-   render.draw(c.presents[o.k],x,y-w*.46,w*slim,w,0,1,[.92,.84,.78]);
-   illuminate(x-w*.1,y-w*.67,w*.62,c.amber,.19);
-   hit.push([x,y-w*.45,w*.52,o]);continue
   }
   const ring=abs(o.y-(waveY+(t-wave)*530)),ring2=abs(o.y-(waveY-(t-wave)*530));
   const pulse=max(0,1-min(ring,ring2)/117);
@@ -277,42 +285,46 @@ function drawScene(force=false){
   const flood=clamp(1-abs(o.y*.00165-progress)*3.45);
   const twinkle=sin(t*(1.15+o.phase*1.9)+o.ph+o.y*.005),flicker=twinkle*twinkle;
   const amp=render.software?0:min(1,pulse+flood+shimmer)*.48;
-  if(o.kind==='ball'||o.kind==='star'){
-   const large=o.kind==='ball',dim=o.depth<0?.68:1;
-   render.draw(soft,x+2*s,y+5*s,w*1.95,w*1.95,0,1,black);
-   if(large){
-    render.draw(c.balls[o.k],x,y,w,w,sin(t*1.1+o.ph)*.045,dim)
-   }else{
-    illuminate(x,y,w*2.8,c.amber,.65);
-    render.draw(c.star,x,y,w,w,sin(o.ph+t*.8)*.23,dim)
-   }
+  if(o.kind!=='garland'&&o.kind!=='light'){
+   const dim=clamp((o.depth/o.range+.27)*2.2);
+   const ornament=o.kind==='ball'?c.balls[o.k]:o.kind==='bow'?c.bow:o.kind==='star'?c.star:
+                  o.kind==='ice'?icePendant:o.kind==='bell'?brassBell:peppermint;
+   const turn=sin(o.ph+t*.85)*.055+(o.phase-.5)*(o.kind==='cane'?1.05:o.kind==='ball'?.07:.46);
+   render.draw(soft,x+2*s,y+6*s,w*1.89,w*1.79,0,.95,black);
+   if(o.kind!=='bow')render.draw(point,x,y-w*.55,1.2*s,w*.41,0,.6,c.lemon);
+   if(o.kind==='star')illuminate(x,y,w*2.1,c.amber,.33);
+   render.draw(ornament,x,y,w,w,turn,dim);
    if(o.depth>-10){
     hit.push([x,y,w*.52,o]);
-    const light=pow(max(0,twinkle),12)*.66+amp;
-    if(light>.09)illuminate(x-w*.16,y-w*.18,w*1.4,c.snow,light,w*1.55,t*.16,shine)
+    const light=pow(max(0,twinkle),16)*.48+amp;
+    if(light>.09)illuminate(x-w*.16,y-w*.18,w*1.26,c.snow,light,w*1.26,t*.16,shine)
    }
    continue
   }
   if(o.kind==='garland'){
-   const weight=(.48+.52*clamp(o.depth/(o.range+2)))*(.59+.41*clamp((920-o.y)/590));
+   const weight=.55+.45*clamp(o.depth/(o.range+2));
    const run=pow(clamp(.5+.5*cos(o.u*4*TAU-t*1.3)),5);
    if(o.prev){
     const dx=x-o.prev.sx,dy=y-o.prev.sy;
     const len=sqrt(dx*dx+dy*dy)+1;
-    render.draw(point,x-.5*dx,y-.5*dy,len*1.53,s*(o.k===0?1.72:1.24),Math.atan2(dy,dx),.73*weight,c.lemon,true)
+    render.draw(point,x-.5*dx,y-.5*dy,len*1.48,s*(o.k?1.8:2.1),Math.atan2(dy,dx),weight*.79,o.k?c.lemon:[.4,.31,.18])
    }
-   if(o.k===2){
-    illuminate(x,y,w*(.54+.55*flicker+run),o.phase>.42?c.lemon:c.amber,.92+amp,w*(1+run),o.ph,point);continue
+   if(o.k){
+    render.draw(pearl,x,y,w,w,0,weight);
+    illuminate(x-w*.13,y-w*.18,w*.42,c.snow,.72*weight,w*.41,0,point);
+    if(o.phase<.11)illuminate(x,y,w*4,c.lemon,.29+run*.3,w*4,0,shine);
+    continue
    }
-   const size=w*(.82+flicker*.285+run*.37+amp*.35)*(.73+.38*weight);
-   illuminate(x,y,size*10,c.amber,(.56+.21*run+amp*.41)*weight);
-   illuminate(x,y,size*5,c.lemon,(.91+flicker*.36+run*.35)*weight,size*5,0,bulb);
-   if(o.phase<.075)illuminate(x,y,size*11,c.lemon,.59+.6*run,size*11,o.ph*.06,shine)
+   const size=w*(.89+flicker*.15+run*.17+amp*.35);
+   illuminate(x,y,size*9,c.amber,(.29+.12*run+amp*.41)*weight);
+   illuminate(x,y,size*4.4,c.lemon,(.9+flicker*.18+run*.29)*weight,size*4.4,0,bulb);
+   illuminate(x,y,size*.59,bright,.95,size*.75,0,point);
+   if(o.phase<.085)illuminate(x,y,size*9,c.lemon,.39+.6*run,size*9,o.ph*.06,shine)
   }else{
-   const size=w*(.866+twinkle*.227+amp);
-   illuminate(x,y,size*9.55,c.amber,.64+amp*.77);
-   illuminate(x,y,size*4.95,o.k?c.snow:c.lemon,1.22+amp*.9,size*4.95,0,bulb);
-   if(o.phase<.16)illuminate(x,y,size*8,c.snow,.55+.65*flicker,size*8,o.ph*.07+t*.055,shine)
+   const size=w*(.96+twinkle*.21+amp);
+   illuminate(x,y,size*9.55,c.amber,.41+amp*.77);
+   illuminate(x,y,size*4.45,o.k?c.snow:c.lemon,1.13+amp*.9,size*4.45,0,bulb);
+   if(o.phase<.15)illuminate(x,y,size*8,c.snow,.33+.57*flicker,size*8,o.ph*.07+t*.055,shine)
   }
  }
  if(wishText){
@@ -323,12 +335,12 @@ function drawScene(force=false){
   if(wishPos){illuminate(tx,ty,w*2.6,c.lemon,.8);render.draw(heart,tx,ty,w,w,.095*sin(t*1.5));illuminate(tx-w*.18,ty-w*.23,w*.98,bright,1,w*.98,0,shine)}
  }else wishPos=null;
  const sz=m*(157+5*sin(2*t)+energy*70),a=sin(t)*.027+energy*TAU;
- illuminate(X,topY,sz*2.38,c.amber,1+energy);
- illuminate(X,topY,sz*1.71,c.lemon,.72);
+ illuminate(X,topY,sz*2.38,c.amber,.76+energy);
+ illuminate(X,topY,sz*1.71,c.lemon,.42);
  render.draw(c.star,X,topY,sz,sz,a);
- illuminate(X,topY,sz*1.46,c.snow,.35+energy,sz*1.46,-.05,shine);
+ illuminate(X,topY,sz*1.46,c.snow,.24+energy,sz*1.46,-.05,shine);
  illuminate(X,topY,sz*2.8,c.lemon,.29,sz*.19,.02,shine);
- illuminate(X,topY,sz*.4,c.snow,.55+.13*sin(t*3),sz*.4,0,bulb);
+ illuminate(X,topY,sz*.4,c.snow,.29+.13*sin(t*3),sz*.4,0,bulb);
  if(burst>.01)illuminate(X,topY,sz*5*burst,c.amber,energy);
  render.end()
 }

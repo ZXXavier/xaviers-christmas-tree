@@ -2,7 +2,7 @@
 const snow=[],magic=[],embers=[],jets=[],stars=[];
 const rng=seed(12242026);
 for(let i=0;i<950;i++)snow.push({x:rng(),y:rng(),z:pow(rng(),2.8),p:rng()*TAU,d:rng()});
-for(let i=0;i<520;i++)magic.push({x:rng(),y:rng(),p:rng()*TAU,d:rng(),z:rng(),a:rng()});
+for(let i=0;i<235;i++)magic.push({x:rng(),y:rng(),p:rng()*TAU,d:rng(),z:rng(),a:rng()});
 for(let i=0;i<55;i++)stars.push({x:rng(),y:rng()*.65,p:rng()*TAU,size:3+rng()*11});
 const sparkleStamp=sprite(72,c=>halo(c,36,36,36,['#fffffa',[.08,'#ffefc3'],[.17,'#ffd39399'],[.4,'#ffc05438'],'#ffab3300'])).el;
 const frostStamp=sprite(64,c=>halo(c,32,32,32,['#fff','#e2f3ffe0','#ddf1ff74','#ddefff00'])).el;
@@ -11,6 +11,48 @@ const glowStamp=schemes.map(s=>sprite(80,c=>halo(c,40,40,40,['#fff',[.1,s.c],[.1
 let snowAlpha=1,trailTime=0,lastTime=0,freeze=-10;
 function stamp(img,x,y,w,alpha=1){
  f.globalAlpha=clamp(alpha);f.drawImage(img,x-w*.5,y-w*.5,w,w)
+}
+// Presents sit on the ground in front of the rotating branches. The mask keeps
+// empty space between ribbons and lanterns available for tree interactions.
+const presents=new Image();
+let giftMask=null;
+presents.onload=()=>{
+ const mask=document.createElement('canvas');mask.width=240;mask.height=80;
+ const ctx=mask.getContext('2d');ctx.drawImage(presents,0,0,240,80);
+ giftMask=ctx.getImageData(0,0,240,80).data
+};
+presents.src='gifts.webp';
+function giftBounds(){
+ const w=scale*698*(.45+.55*slim),h=w/3;
+ return {x:X-w/2,y:ground()+scale*55-h,w,h}
+}
+function giftAt(x,y){
+ if(!giftMask)return false;
+ const b=giftBounds(),u=floor(240*(x-b.x)/b.w),v=floor(80*(y-b.y)/b.h);
+ return u>=0&&v>=0&&u<240&&v<80&&giftMask[(v*240+u)*4+3]>75
+}
+function paintGifts(q){
+ if(!presents.complete||!presents.naturalWidth)return;
+ const {x,y,w,h}=giftBounds();
+ if(y>H)return;
+ f.save();f.translate(x,y);f.scale(w/900,w/900);
+ f.globalCompositeOperation='source-over';f.globalAlpha=1;
+ f.save();f.translate(450,258);f.scale(1,.125);
+ halo(f,0,0,522,['#110c1cff','#180b1aed','#0a0b2100']);
+ for(const side of [-1,1])halo(f,side*364,0,150,['#180d1cfa','#07081d00']);
+ f.restore();
+ for(const cx of [53,849]){
+  f.save();f.translate(cx,266);f.scale(1,.32);
+  halo(f,0,0,206,['#fff4c5d9','#ffbc6878','#ffb55a00']);
+  f.restore();
+ }
+ f.drawImage(presents,0,0,900,300);
+ f.globalCompositeOperation='lighter';
+ for(const cx of [53,849]){
+  f.globalAlpha=.77+.09*sin(q*6+cx)+.04*sin(q*15);
+  halo(f,cx,205,88,['#ffca8cba','#ff9e2c55','#ff8b1700'])
+ }
+ f.restore()
 }
 function effects(){
  f.clearRect(0,0,W,H);const sch=schemes[mode],q=quiet?0:t,sceneR=scale*slim;
@@ -41,7 +83,7 @@ function effects(){
   }
   if(!quiet)stamp(shine.el,X,topY,scale*(155+35*sin(q*2.2)),.33+.17*sin(q*2.2));
   for(const h of hit){
-   const o=h[3];if(o.kind==='gift')continue;
+   const o=h[3];
    const z=max(0,sin(q*1.7+o.ph))**12;
    if(z>.01)stamp(shine.el,h[0]-h[2]*.29,h[1]-h[2]*.35,h[2]*3.6,z*.87)
   }
@@ -71,6 +113,7 @@ function effects(){
   stamp(glowStamp[mode],x,y,width,light);
   if(p.d>.88&&flash>.58)stamp(shine.el,x,y,width*1.46,light*.91)
  }
+ if(!sealed)paintGifts(q);
  if(snowAlpha>.002){
   const count=min(snow.length,floor(W*H/1760+125));
   for(let i=0;i<count;i++){
@@ -79,7 +122,7 @@ function effects(){
    const x=((p.x*(W+96)+sin(q*(.33+p.d*.41)+p.p)*(7+z*18)+q*(3+p.d*5+z*5)+55)%(W+96))-48;
    let light=(.36+p.d*.45)*snowAlpha;
    if(y<Y&&y>topY&&abs(x-X)<(y-topY)*.4)light*=.45;
-   if(z>.84)stamp(frostStamp,x,y,r*(3.4+4.2*(p.d**3)),light*.61);
+   if(z>.84)stamp(frostStamp,x,y,r*(2.6+3.5*(p.d**3)),light*.51);
    else{stamp(dotStamp,x,y,2.16*r,light);if(z>.55)stamp(frostStamp,x,y,r*5,light*.47)}
   }
  }
@@ -145,8 +188,8 @@ function blossom(){
 }
 let timer=0,cue=false;
 function retireHint(){cue=true;$('hint').classList.add('hidden')}
-function notice(txt){
- $('note').textContent=txt;$('note').classList.add('show');$('hint').classList.add('hidden');
+function notice(key){
+ $('note').dataset.text=key;$('note').textContent=i18n.text(key);$('note').classList.add('show');$('hint').classList.add('hidden');
  clearTimeout(timer);timer=setTimeout(()=>{$('note').classList.remove('show');if(!cue)$('hint').classList.remove('hidden')},2400)
 }
 function closePalette(){
@@ -154,12 +197,12 @@ function closePalette(){
  if(!cue&&!$('note').classList.contains('show'))$('hint').classList.remove('hidden')
 }
 function toggleBtn(id,val,label){
- const el=$(id);el.setAttribute('aria-pressed',String(val));el.title=label;el.setAttribute('aria-label',label)
+ const el=$(id);el.setAttribute('aria-pressed',String(val));i18n.label(el,label)
 }
 schemes.forEach((colors,i)=>{
  const btn=document.createElement('button'),paint=document.createElement('b');
  paint.style.setProperty('--swatch','linear-gradient(133deg,'+colors.c+' 8%,'+colors.b+' 41%,'+colors.a+' 75%)');
- btn.append(paint,colors.name);btn.setAttribute('aria-pressed',String(mode===i));$('colors').append(btn);
+ const caption=document.createElement('span');caption.dataset.text=colors.name;caption.textContent=i18n.text(colors.name);btn.append(paint,caption);btn.setAttribute('aria-pressed',String(mode===i));$('colors').append(btn);
  btn.onclick=()=>{
   mode=i;changing=t;wave=t;waveY=40;closePalette();
   [...$('colors').children].forEach((k,j)=>k.setAttribute('aria-pressed',String(i===j)));
@@ -171,11 +214,11 @@ $('palette').onclick=()=>{
  $('note').classList.remove('show');$('hint').classList.add('hidden');$('palette').setAttribute('aria-expanded','true');$('colors').hidden=false
 };
 $('spark').onclick=blossom;
-$('snow').onclick=()=>{closePalette();snowing=!snowing;toggleBtn('snow',snowing,snowing?'关闭飘雪':'开启飘雪')};
-if(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)$('scaleHint').textContent='双指缩放';
+$('snow').onclick=()=>{closePalette();snowing=!snowing;toggleBtn('snow',snowing,snowing?'snowOff':'snowOn')};
+
 let focusMode=false;
 function fullState(flag){
- focusMode=flag;$('full').title=flag?'退出全屏':'全屏欣赏';$('full').setAttribute('aria-label',$('full').title);
+ focusMode=flag;i18n.label($('full'),flag?'exit':'full');
  $('full').querySelector('path').setAttribute('d',flag?'M4 8.5h4.5V4M20 8.5h-4.5V4M4 15.5h4.5V20M20 15.5h-4.5V20':'M8.5 4H4v4.5M15.5 4H20v4.5M8.5 20H4v-4.5M15.5 20H20v-4.5');
  world.classList.toggle('immersed',flag)
 }
@@ -205,7 +248,7 @@ function bells(notes,spacing){
 document.addEventListener('visibilitychange',()=>{lastTime=0});
 // Wishes never leave the browser.
 const wishes=$('wishes'),letter=$('letter'),wishKey='noel.lumiere.mywish.v1';
-try{wishText=localStorage.getItem(wishKey)||''}catch{$('privacy').textContent='本次心愿仅在页面打开期间可见'}
+try{wishText=localStorage.getItem(wishKey)||''}catch{const hint=$('privacy').firstElementChild;hint.dataset.text='temporary';hint.textContent=i18n.text('temporary')}
 function openWish(edit=false){
  closePalette();const write=!wishText||edit;
  $('wishForm').hidden=!write;$('keepsake').hidden=write;
@@ -215,17 +258,17 @@ function openWish(edit=false){
  if(write)letter.focus()
 }
 $('wish').onclick=()=>openWish();$('rewrite').onclick=()=>openWish(true);
-letter.oninput=()=>{$('count').textContent=letter.value.length+' / 60';letter.setCustomValidity(letter.value&&!letter.value.trim()?'请写下你的心愿':'')};
+letter.oninput=()=>{$('count').textContent=letter.value.length+' / 60';letter.setCustomValidity(letter.value&&!letter.value.trim()?i18n.text('needWish'):'')};
 $('wishForm').onsubmit=e=>{
  e.preventDefault();wishText=letter.value.trim();if(!wishText)return;
  let stored=false;try{localStorage.setItem(wishKey,wishText);stored=true}catch{}
  wishes.close();angle=0;velocity=0;freeze=t+14;wantZoom=1;flying=t;retireHint();
  wave=t;waveY=50;scatter(X,Y-640*S,76,170,t+.93);bells([72,76,79,83,84],.14);
- notice(stored?'轻触树上的爱心，重温心愿':'心愿已挂上，仅在本次打开时保留')
+ notice(stored?'saved':'once')
 };
 $('remove').onclick=()=>{
  try{localStorage.removeItem(wishKey)}catch{}
- wishText='';wishes.close();notice('已摘下心愿')
+ wishText='';wishes.close();notice('gone')
 };
 document.querySelectorAll('dialog').forEach(d=>{
  d.querySelector('.close').onclick=()=>d.close();
@@ -239,7 +282,7 @@ $('photo').onclick=()=>{
  const showPhoto=url=>{
   if($('card').src.startsWith('blob:'))URL.revokeObjectURL($('card').src);
   $('card').src=url;$('download').href=url;
-  $('saveHint').textContent=navigator.maxTouchPoints?'也可以长按照片保存到相册':'也可以右键点击照片，选择“图片另存为”';
+
   if(!$('snapshot').open)$('snapshot').showModal();
  };
  $('flash').classList.add('shot');setTimeout(()=>$('flash').classList.remove('shot'),500);
@@ -248,8 +291,9 @@ $('photo').onclick=()=>{
 $('retry').onclick=()=>$('snapshot').close();
 // Pointer capture keeps mouse, pen, and multi-touch orbits on the same path.
 let pinch=0,lastTap=-10,previousTap=[0,0],giftSequence=0;
-const greetings=['愿你今夜好梦，明早有惊喜','愿每一场雪，都带来好消息','愿你想见的人，刚好也想见你','愿你新的一年，自由又闪亮','圣诞快乐，愿你被温柔以待'];
+
 function at(x,y){
+ if(giftAt(x,y))return [x,y,0,{kind:'gift'}];
  if(Math.hypot(x-X,y-topY)<max(28,scale*89))return 'top';
  if(wishPos&&Math.hypot(x-wishPos[0],y-wishPos[1])<max(23,wishPos[2]*.61))return 'heart';
  let target=null,closest=1;
@@ -270,7 +314,7 @@ function tap(x,y){
  if(obj){
   x=obj[0];y=obj[1];
   if(obj[3].kind==='gift'){
-   notice(greetings[giftSequence++%greetings.length]);scatter(x,y,94,285);bells([67,72,76,79],.101);return
+   notice('gift'+(giftSequence++%5));scatter(x,y,94,285);bells([67,72,76,79],.101);return
   }
  }
  scatter(x,y,46,201);bells([72+[0,2,4,7,9,12][floor(waveY*.0058)]],0)

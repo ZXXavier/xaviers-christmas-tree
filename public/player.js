@@ -17,6 +17,7 @@
     world.inert = true;
     world.classList.add('sealed');
     arrival.hidden = false;
+    window.backdrop?.();
     window.paintChristmasCard?.();
   }
   $('openCard').addEventListener('click', () => {
@@ -29,6 +30,7 @@
       arrival.hidden = true;
       world.classList.remove('sealed');
       world.inert = false;
+      window.backdrop?.();
       if (!reduce) {
         world.classList.add('unwrapping');
         window.lightTree?.();
@@ -95,8 +97,7 @@
   function reflect() {
     const active = !media.paused && !media.ended && !media.error;
     player.classList.toggle('playing', active);
-    play.title = media.error ? '重新播放' : active ? '暂停音乐' : '播放音乐';
-    play.setAttribute('aria-label', play.title);
+    i18n.label(play, media.error ? 'retry' : active ? 'pause' : 'play');
   }
   function loadSong(song) {
     title.classList.remove('marquee');
@@ -118,7 +119,7 @@
     if (failed.size === songs.length) {
       attempt++;
       reflect();
-      window.notice?.('音乐加载失败');
+      window.notice?.('loadError');
       return;
     }
     move(1);
@@ -135,7 +136,7 @@
       } else if (media.error) {
         skipFailed();
       } else if (err.name !== 'AbortError') {
-        window.notice?.('音乐暂时无法播放');
+        window.notice?.('musicUnavailable');
       }
       reflect();
     }
