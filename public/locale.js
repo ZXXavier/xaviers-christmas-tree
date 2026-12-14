@@ -24,6 +24,7 @@ const i18n = (() => {
     publicDone: ["Your wish is on the tree for everyone to read.", "已挂上信封，大家都能读到你的心愿了"],
     withdrawn: ["Your public wish has been withdrawn.", "你的公开心愿已撤回"],
     checking: ["Loading wishes…", "正在读取心愿……"],
+    retryPublic: ["Try again", "重新加载"],
     posting: ["Hanging your wish…", "正在挂上心愿……"],
     removing: ["Withdrawing your wish…", "正在撤回心愿……"],
     slow: ["Please wait a little before posting again.", "请稍后再试。同一网络每 30 秒最多 1 条，10 分钟最多 5 条。"],

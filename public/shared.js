@@ -4,7 +4,7 @@ window.sharedTree=(()=>{
  const key='xavier.publicWish.withdraw.v1';
  const form=$('shareForm'),input=$('publicLetter'),post=$('shareSubmit'),remove=$('removePublic');
  const readBox=$('postCard'),browse=$('readPane').querySelector('.browse');
- const entry=$('lettersButton'),status=$('publicStatus');
+ const retry=$('retryPublic'),status=$('publicStatus');
  let letters=[],library=[],index=0,more=false,mine=null,active='private',busy=false,version=0,openedAt=-20;
  const positions=[];
  let latest=0,nextBatch=null,readingOlder=false;
@@ -39,15 +39,6 @@ window.sharedTree=(()=>{
  function showError(err){
   say(['invalid','slow','storage','filtered','missing'].includes(err.message)?err.message:'offline')
  }
- function positionEntry(){
-  entry.style.top=(document.querySelector('h1').getBoundingClientRect().bottom+6)+'px'
- }
- new ResizeObserver(positionEntry).observe(document.querySelector('h1'));
- window.addEventListener('resize',positionEntry);
- function display(rows){
-  letters=rows;entry.hidden=!rows.length;
-  if(!entry.hidden)positionEntry()
- }
  async function refresh(rotate=false){
   if(document.hidden||wishes.open||busy||world.inert)return;
   const v=++version;
@@ -64,12 +55,12 @@ window.sharedTree=(()=>{
     if(older.wishes.length)page=older
    }
    latest=newest;
-   nextBatch=page.more?page.wishes.at(-1).id:null;
-   display(page.wishes)
+   nextBatch=page.more?page.wishes[page.wishes.length-1].id:null;
+   letters=page.wishes
   }catch{} // Local wishes and the tree work even when the public service is down.
  }
  function pane(name){
-  active=name;++version;say('');
+  active=name;++version;say('');retry.hidden=true;
   for(const id of ['private','share','read']){
    $(id+'Pane').hidden=name!==id;
    $(id+'Mode').setAttribute('aria-pressed',String(id===name))
@@ -104,6 +95,7 @@ window.sharedTree=(()=>{
  }
  function showLetter(){
   const item=library[index];
+  $('toShare').hidden=false;
   readBox.hidden=!item;$('noWishes').hidden=!!item;
   if(item)writeCard('post',item);
   browse.hidden=library.length<2&&!more&&!readingOlder;
@@ -114,19 +106,23 @@ window.sharedTree=(()=>{
  async function read(id){
   if(busy)return;
   closePalette();pane('read');const v=version;
-  readBox.hidden=browse.hidden=$('noWishes').hidden=true;say('checking');
+  readBox.hidden=browse.hidden=$('noWishes').hidden=$('toShare').hidden=true;say('checking');
   try{
    let data=await api();if(v!==version)return;
-   readingOlder=!!(id&&data.more&&id<data.wishes.at(-1).id);
+   readingOlder=!!(id&&data.more&&id<data.wishes[data.wishes.length-1].id);
    if(readingOlder){
     data=await api('GET',null,id+1);
     if(v!==version)return
    }
-   library=data.wishes;display(library);more=data.more;
+   letters=library=data.wishes;more=data.more;
    index=id?library.findIndex(w=>w.id===id):0;
    if(index<0){index=0;showLetter();say('missing');return}
    showLetter()
-  }catch(err){if(v===version)showError(err)}
+  }catch(err){
+   if(v!==version)return;
+   showError(err);retry.hidden=false;
+   retry.onclick=()=>read(id)
+  }
  }
  $('newer').onclick=()=>{if(index>0){index--;showLetter()}else if(readingOlder)read()};
  $('older').onclick=async()=>{
@@ -135,14 +131,14 @@ window.sharedTree=(()=>{
   const v=version;
   $('newer').disabled=$('older').disabled=true;say('checking');
   try{
-   const page=await api('GET',null,library.at(-1).id);
+   const page=await api('GET',null,library[library.length-1].id);
    if(v!==version)return;
    more=page.more;library=library.concat(page.wishes);
    if(index+1<library.length)index++;showLetter()
   }catch(err){if(v===version){showLetter();showError(err)}}
  };
  $('privateMode').onclick=()=>openWish();
- $('readMode').onclick=entry.onclick=()=>read();
+ $('readMode').onclick=$('lettersButton').onclick=()=>read();
  $('toShare').onclick=$('shareMode').onclick=share;
  input.oninput=()=>{$('publicCount').textContent=input.value.length+' / 60';say('')};
  form.onsubmit=async e=>{
@@ -157,7 +153,7 @@ window.sharedTree=(()=>{
    mine=data.wish;
    if(data.existing){if(v===version){ownerView(mine);say('already')}return}
    form.reset();$('publicCount').textContent='0 / 60';
-   display([mine,...letters.filter(w=>w.id!==mine.id)].slice(0,12));
+   letters=[mine,...letters.filter(w=>w.id!==mine.id)].slice(0,12);
    if(v===version&&wishes.open)wishes.close();
    angle=0;velocity=0;wantZoom=1;freeze=t+13;openedAt=t;
    wave=t;waveY=510;retireHint();scatter(X,Y-510*S,64,174,t+.8);bells([72,76,79,84],.13);
@@ -173,7 +169,7 @@ window.sharedTree=(()=>{
   lock(true);say('removing');const v=++version;
   try{
    await api('DELETE',{token,id});clearKey(token);mine=null;
-   display(letters.filter(item=>item.id!==id));
+   letters=letters.filter(item=>item.id!==id);
    if(v===version&&wishes.open)wishes.close();
    notice('withdrawn')
   }catch(err){if(v===version)showError(err)}
