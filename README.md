@@ -6,7 +6,7 @@ Drag to rotate, pinch to zoom, and tap the star for fireworks. Explore four colo
 
 ## Music
 
-The player shuffles three tracks with no consecutive repeats between rounds. Playback starts on page load where the browser permits audio. If autoplay is blocked, the player stays paused until a playback control is used. Interacting with the tree does not start the music. The player uses AAC files from `public/music/` and loads one track at a time. Edit the track list in `public/player.js` to change the selection.
+The player shuffles three tracks with no consecutive repeats between rounds. Playback starts on page load where the browser permits audio. Only if the browser blocks initial playback, a hand-lettered Christmas card appears. Opening it requests playback in the same click and lights the tree. Subsequent pauses are respected. To preview the card on a browser that already allows sound, use [the optional card link](https://christmas.zhangxiaxu.com/?card=1). The player uses AAC files from `public/music/` and loads one track at a time. Edit the track list in `public/player.js` to change the selection.
 
 ## Development
 

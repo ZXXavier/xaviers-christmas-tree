@@ -12,9 +12,9 @@
 <meta property="og:url" content="https://christmas.zhangxiaxu.com/">
 <meta name="twitter:title" content="Xavier's Christmas tree">
 <link rel="canonical" href="https://christmas.zhangxiaxu.com/">
-<link rel="preload" as="script" href="player.js?v=autoplay2">
+<link rel="preload" as="script" href="player.js?v=card1">
 <link rel="preload" as="image" href="winter.png">
-<link rel="stylesheet" href="style.css?v=music1">
+<link rel="stylesheet" href="style.css?v=card1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23ffdc87' d='M15 0l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -63,6 +63,19 @@
   <div id="note" role="status"></div>
   <div id="flash"></div>
 </main>
+<section id="arrival" hidden aria-label="Merry Christmas · Xavier">
+  <button id="openCard" type="button" aria-label="拆开贺卡，播放音乐并点亮圣诞树">
+    <span class="keepsake" aria-hidden="true">
+      <canvas id="mailBack"></canvas>
+      <canvas id="mailCard">Merry Christmas — Xavier</canvas>
+      <canvas id="mailFront"></canvas>
+    </span>
+    <span class="open-label">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.6V16M9 9.5l11-2.6"/><ellipse cx="6.1" cy="18.7" rx="2.9" ry="2.2" transform="rotate(-18 6 19)"/><ellipse cx="17" cy="16.4" rx="2.9" ry="2.2" transform="rotate(-18 17 16)"/></svg>
+      拆开贺卡
+    </span>
+  </button>
+</section>
 <dialog id="wishes" aria-labelledby="wishTitle">
   <button class="close" aria-label="关闭"></button>
   <div class="sigil">✧&ensp;✦&ensp;✧</div>
@@ -81,9 +94,10 @@
   <div class="actions"><button id="retry">重拍</button><a class="mainAction" id="download" download="Merry-Christmas.png">保存照片</a></div>
   <p class="caption" id="saveHint">也可以长按照片保存到相册</p>
 </dialog>
-<script src="player.js?v=autoplay2"></script>
+<script src="player.js?v=card1"></script>
 <script src="art.js"></script>
+<script src="card.js"></script>
 <script src="tree.js?v=music1"></script>
-<script src="joy.js?v=music1"></script>
+<script src="joy.js?v=card1"></script>
 </body>
 </html>

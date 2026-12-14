@@ -10,6 +10,35 @@
   const title = $('trackTitle'), slider = $('position');
   let queue = [], cursor = -1, attempt = 0;
   const failed = new Set();
+  const arrival = $('arrival'), world = $('world');
+  let firstVisit = true;
+  function offerCard() {
+    firstVisit = false;
+    world.inert = true;
+    world.classList.add('sealed');
+    arrival.hidden = false;
+    window.paintChristmasCard?.();
+  }
+  $('openCard').addEventListener('click', () => {
+    // This call must stay in the real click handler, before animation or async work.
+    arrival.classList.add('opening');
+    resume();
+    $('openCard').disabled = true;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function reveal() {
+      arrival.hidden = true;
+      world.classList.remove('sealed');
+      world.inert = false;
+      if (!reduce) {
+        world.classList.add('unwrapping');
+        window.lightTree?.();
+        setTimeout(() => world.classList.remove('unwrapping'), 1400);
+      }
+      $('scene').focus({preventScroll:true});
+    }
+    if (reduce) reveal();
+    else setTimeout(reveal, 810);
+  }, {once: true});
 
   // Randomize complete rounds. Never start a round with the last track of the previous one.
   function round(last) {
@@ -81,7 +110,7 @@
     }
     media.src = 'music/' + song.file + '.m4a';
     position();
-    start();
+    if (arrival.hidden || arrival.classList.contains('opening')) start();
   }
   function skipFailed() {
     if (!media.error || failed.has(queue[cursor])) return;
@@ -101,8 +130,8 @@
     } catch (err) {
       if (id !== attempt) return;
       if (err.name === 'NotAllowedError') {
-        // The browser disallowed sound. Leave playback to the player controls.
         media.autoplay = false;
+        if (firstVisit) offerCard();
       } else if (media.error) {
         skipFailed();
       } else if (err.name !== 'AbortError') {
@@ -112,6 +141,7 @@
     }
   }
   function pause() {
+    firstVisit = false;
     ++attempt;
     media.autoplay = false;
     media.pause();
@@ -124,6 +154,7 @@
     } else start();
   }
   function change(step) {
+    firstVisit = false;
     window.closePalette?.();
     failed.clear();
     move(step);
@@ -143,7 +174,10 @@
     media.addEventListener(event, position);
   }
   for (const event of ['play', 'pause', 'playing']) media.addEventListener(event, reflect);
-  media.addEventListener('playing', () => failed.clear());
+  media.addEventListener('playing', () => {
+    firstVisit = false;
+    failed.clear();
+  });
   media.addEventListener('ended', () => move(1));
   media.addEventListener('error', skipFailed);
 
@@ -155,5 +189,10 @@
     }
   }
   try { media.volume = 0.62; } catch {} // Some phones use only the hardware volume.
+  // An explicit preview link lets the sender see the card on autoplay-enabled devices.
+  if (new URLSearchParams(location.search).get('card') === '1') {
+    media.autoplay = false;
+    offerCard();
+  }
   move(1);
 })();

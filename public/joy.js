@@ -21,7 +21,8 @@ function effects(){
   if(y<topY+60 || abs(x-X)>(y-topY)*.47)stamp(shine.el,x,y,p.size*(1+.6*a),.08+.78*a)
  }
  // Animate point highlights independently on devices with software compositing.
- if(render.software){
+ const sealed=world.inert;
+ if(render.software&&!sealed){
   if(t-flareTime<2.8){
    const lift=1-(t-flareTime)/2.8;
    stamp(glowStamp[mode],X,topY,scale*(620-180*lift),lift);
@@ -55,7 +56,7 @@ function effects(){
   f.lineWidth=1.2;f.beginPath();f.moveTo(x,y);f.lineTo(x+dx,y-dy);f.stroke();
   stamp(shine.el,x,y,16,f.globalAlpha)
  }
- for(const p of magic){
+ if(!sealed)for(const p of magic){
   const life=(p.p/TAU+q*(.026+.04*p.z))%1,flash=.4+.6*pow(.5+.5*cos(q*(1.77+2.7*p.z)+p.p),3);
   const y3=life*1080,r=radius(y3);
   let x=X+((p.x>.5?1:-1)*(r*(.7+p.a*.47)+130*p.z*p.z)+sin(p.p+q*.7)*24)*sceneR;
@@ -123,6 +124,10 @@ function scatter(x,y,count,speed,start=t,fire=false,idx=mode){
   embers.push({x,y,vx:cos(a)*v,vy:sin(a)*v-(fire?speed*.05:speed*.43),start:start+.042*random(),life:(.72+random()*.83)*(fire?1.45:1),gravity:fire?44:85,tail:fire,h:random()*TAU,size:6+random()*(fire?12:20),color:warm?s.e:s.a,img:warm?glowStamp[idx]:idx===0?sparkleStamp:frostStamp})
  }
  if(embers.length>2100)embers.splice(0,embers.length-2100)
+}
+function lightTree(){
+ wave=t;waveY=55;changing=t;freeze=t+3;
+ scatter(X,topY,102,205,t+.48,false,mode)
 }
 function blossom(){
  closePalette();retireHint();
@@ -307,7 +312,7 @@ scene.addEventListener('wheel',e=>{
  retireHint();freeze=t+4
 },{passive:false});
 document.addEventListener('keydown',e=>{
- if(wishes.open||$('snapshot').open||e.ctrlKey||e.metaKey)return;
+ if(world.inert||wishes.open||$('snapshot').open||e.ctrlKey||e.metaKey)return;
  if(e.key==='Escape'){closePalette();if(focusMode&&!document.fullscreenElement)fullState(false);return}
  if(e.target!==scene&&e.target!==document.body)return;
  switch(e.key){
@@ -333,6 +338,8 @@ function frame(now){
  lean+=(wantLean-lean)*(1-Math.exp(-dt*10.4));
  zoom+=(wantZoom-zoom)*(1-Math.exp(-dt*14));if(abs(zoom-wantZoom)<.0005)zoom=wantZoom;
  snowAlpha=clamp(snowAlpha+(snowing?1:-1)*dt*2.1);
- drawScene();effects()
+ if(!world.inert)drawScene();
+ effects()
 }
-drawScene();effects();requestAnimationFrame(frame)
+if(!world.inert)drawScene();
+effects();requestAnimationFrame(frame)
