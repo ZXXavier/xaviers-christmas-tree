@@ -12,10 +12,10 @@
 <meta property="og:url" content="https://christmas.zhangxiaxu.com/">
 <meta name="twitter:title" content="Xavier’s Christmas Tree">
 <link rel="canonical" href="https://christmas.zhangxiaxu.com/">
-<link rel="preload" as="script" href="player.js?v=snow1">
+<link rel="preload" as="script" href="player.js?v=branch1">
 <link rel="preload" as="image" href="village.webp" media="(aspect-ratio > 4/5)">
 <link rel="preload" as="image" href="portrait.webp" media="(max-aspect-ratio: 4/5)">
-<link rel="stylesheet" href="style.css?v=snow1">
+<link rel="stylesheet" href="style.css?v=branch1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23ffdc87' d='M15 0l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -27,22 +27,25 @@
   <div class="top-tools">
     <section id="music" data-label="music" aria-label="Christmas music on shuffle">
       <audio id="recording" autoplay preload="auto"></audio>
-      <div class="vinyl" aria-hidden="true">
-        <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M16 5Q17 15 27 16Q17 17 16 27Q15 17 5 16Q15 15 16 5Z"/><circle cx="16" cy="16" r="1.6"/></svg>
-      </div>
-      <div class="track">
-        <div class="song" aria-live="polite" aria-atomic="true">
-          <div class="title-window"><span id="trackTitle"></span></div>
-          <div class="byline"><span id="artist"></span><span id="elapsed" aria-hidden="true">0:00</span></div>
+      <button type="button" id="musicToggle" aria-expanded="false" aria-controls="musicDetails" data-label="openMusic" aria-label="Show music player">
+        <svg class="dismiss-music" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        <svg class="music-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l11-2.5V15M9 9.5 20 7"/><ellipse cx="5.9" cy="18" rx="3.1" ry="2.35" transform="rotate(-20 5.9 18)"/><ellipse cx="16.9" cy="15.5" rx="3.1" ry="2.35" transform="rotate(-20 16.9 15.5)"/></svg>
+      </button>
+      <div id="musicDetails" inert>
+        <div class="track">
+          <div class="song" aria-live="polite" aria-atomic="true">
+            <div class="title-window"><span id="trackTitle"></span></div>
+            <div class="byline"><span id="artist"></span><span id="elapsed" aria-hidden="true">0:00</span></div>
+          </div>
+          <input type="range" id="position" min="0" max="1" step="0.1" value="0" data-label="seek" aria-label="Song position" disabled>
         </div>
-        <input type="range" id="position" min="0" max="1" step="0.1" value="0" data-label="seek" aria-label="Song position" disabled>
-      </div>
-      <div class="transport">
-        <button id="previous" title="Previous track" data-label="prev" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.6 9 12l10 6.4Z"/></svg></button>
-        <button id="play" title="Play music" data-label="play" aria-label="Play music">
-          <svg viewBox="0 0 24 24"><path class="play-mark" d="M7 4.7Q7 3.7 8 4.2L20 11.3Q21 12 20 12.7L8 19.8Q7 20.3 7 19.3Z"/><path class="pause-mark" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-        </button>
-        <button id="next" title="Next track" data-label="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5.6 15 12 5 18.4Z"/></svg></button>
+        <div class="transport">
+          <button id="previous" title="Previous track" data-label="prev" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.6 9 12l10 6.4Z"/></svg></button>
+          <button id="play" title="Play music" data-label="play" aria-label="Play music">
+            <svg viewBox="0 0 24 24"><path class="play-mark" d="M7 4.7Q7 3.7 8 4.2L20 11.3Q21 12 20 12.7L8 19.8Q7 20.3 7 19.3Z"/><path class="pause-mark" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          </button>
+          <button id="next" title="Next track" data-label="next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5.6 15 12 5 18.4Z"/></svg></button>
+        </div>
       </div>
     </section>
     <div class="utilities" role="group" data-label="settings" aria-label="Scene controls">
@@ -97,12 +100,12 @@
   <div class="actions"><button id="retry"><span data-text="retake">Retake</span></button><a class="mainAction" id="download" download="Merry-Christmas.png"><span data-text="save">Save photo</span></a></div>
   <p class="caption" id="saveHint"><span data-text="saveTouch">You can also press and hold the photo to save it.</span></p>
 </dialog>
-<script src="locale.js"></script>
-<script src="player.js?v=snow1"></script>
-<script src="art.js?v=snow1"></script>
+<script src="locale.js?v=branch1"></script>
+<script src="player.js?v=branch1"></script>
+<script src="art.js?v=branch1"></script>
 <script src="card.js"></script>
 <script src="ornaments.js"></script>
-<script src="tree.js?v=powder1"></script>
-<script src="joy.js?v=powder1"></script>
+<script src="tree.js?v=branch1"></script>
+<script src="joy.js?v=branch1"></script>
 </body>
 </html>

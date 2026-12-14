@@ -15,7 +15,7 @@ svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-linecap:round;st
 .utilities{display:flex;gap:13px}
 #music,.utilities button{pointer-events:auto}
 .top-tools{pointer-events:none;position:absolute;display:flex;align-items:center;gap:16px;right:max(3.4vw,env(safe-area-inset-right));top:max(4.8vh,env(safe-area-inset-top),23px)}
-.utilities button,nav,#colors,#note,#music{background:linear-gradient(120deg,#11234399,#08132db0);backdrop-filter:blur(19px);-webkit-backdrop-filter:blur(19px);border:1px solid #dce6ff4d;box-shadow:inset 0 1px 8px #b8daff0a,0 7px 28px #010b2229}
+.utilities button,nav,#colors,#note,#musicToggle,#musicDetails{background:linear-gradient(120deg,#11234399,#08132db0);backdrop-filter:blur(19px);-webkit-backdrop-filter:blur(19px);border:1px solid #dce6ff4d;box-shadow:inset 0 1px 8px #b8daff0a,0 7px 28px #010b2229}
 .utilities button{border-radius:50%;width:46px;height:46px;background-color:#030d213b;color:#fff7e7}
 .utilities svg{width:22px;height:22px}
 .utilities [aria-pressed=true]{color:var(--gold);border-color:#ffdd9985;background:#4034395e}
@@ -103,25 +103,38 @@ small{position:absolute;right:14px;bottom:8px;color:#bdc9df;font-size:12px}
 .immersed #full{opacity:.55}
 .immersed #full:hover{opacity:1}
 
-/* A small turntable tucked alongside the snow and fullscreen controls. */
-#music{
-  display:flex;align-items:center;gap:12px;border-radius:38px;
-  width:354px;height:70px;padding:9px 12px 9px 10px;
-  background:linear-gradient(114deg,#112343d6,#081934d9 72%,#152642c9);
-  border-color:#ffdf9869;box-shadow:0 7px 30px #000c293b,inset 0 1px 9px #ffdf9812;
-  font-variant-numeric:tabular-nums
+/* The music button occupies one slot. Its panel never changes the scene layout. */
+.top-tools{--tool:46px;--gap:13px;gap:var(--gap);z-index:2}
+#music{width:var(--tool);height:var(--tool);font-variant-numeric:tabular-nums}
+#musicToggle{
+  width:100%;height:100%;border-radius:50%;color:var(--gold);background-color:#03143155;
+  border-color:#ebcd9078;box-shadow:inset 0 1px 8px #b8daff0a,0 7px 28px #010b2229
 }
-.vinyl{
-  position:relative;display:grid;place-items:center;width:48px;aspect-ratio:1;flex:none;
-  border-radius:50%;box-shadow:0 2px 9px #0007,inset 0 0 0 1px #fadd9c85;
-  background:conic-gradient(from 10deg,transparent 7%,#dae4ff49 15%,transparent 24%,transparent 57%,#dae4ff49 65%,transparent 74%),
-    repeating-radial-gradient(#081225 0 1.6px,#263246 2px,#081225 2.6px)
+#musicToggle svg{width:51%;height:51%;stroke-width:1.7;pointer-events:none}
+#musicToggle ellipse{fill:currentColor;stroke-width:1}
+#musicToggle:before{
+  content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#ffdc90 var(--progress,0%),transparent 0);
+  -webkit-mask:radial-gradient(closest-side,transparent 90%,black 95%);
+  mask:radial-gradient(closest-side,transparent 90%,black 95%)
 }
-.vinyl svg{background:var(--label);border-radius:50%;width:54%;height:54%;stroke-width:.9;stroke:#ffde99;animation:spin 8s linear infinite;animation-play-state:paused}
-.vinyl path{stroke:none;fill:var(--gold)}
-.vinyl circle:last-of-type{stroke:none;fill:#101624}
-.playing .vinyl svg{animation-play-state:running}
-@keyframes spin{to{transform:rotate(360deg)}}
+#musicToggle[aria-expanded=true],.playing #musicToggle{background-color:#62432555;border-color:#ffdd9999}
+#musicToggle:focus-visible{outline-offset:4px}
+#musicDetails{
+  position:absolute;top:calc(100% + 10px);right:0;display:flex;align-items:center;gap:12px;
+  width:min(324px,91vw);padding:10px 13px 10px 18px;height:65px;border-radius:23px;
+  background:linear-gradient(114deg,#112343f5,#081934f0 72%,#152642f2);
+  border-color:#ffdf987d;box-shadow:0 7px 30px #000c296b,inset 0 1px 9px #ffdf9812;
+  visibility:hidden;opacity:0;pointer-events:none;transform-origin:18% top;
+  transform:translateY(-7px) scale(.94);
+  transition:opacity .16s,transform .2s ease,visibility 0s linear .2s
+}
+#musicDetails:before{content:"";position:absolute;top:-13px;left:0;right:0;height:14px}
+#musicToggle[aria-expanded=true]+#musicDetails{
+  visibility:visible;opacity:1;transform:none;pointer-events:auto;transition-delay:0s
+}
+#musicDetails[inert] *{pointer-events:none}
+@media(hover:hover){#musicToggle:hover{background-color:#80552977;box-shadow:0 0 18px #ffd07630}}
 .track{position:relative;min-width:0;flex:1;padding-bottom:8px}
 .title-window{overflow:hidden;white-space:nowrap;font-weight:600;font-size:14px;line-height:20px;letter-spacing:.01em}
 #trackTitle{display:inline-block}
@@ -154,45 +167,26 @@ small{position:absolute;right:14px;bottom:8px;color:#bdc9df;font-size:12px}
   #play:hover{box-shadow:0 0 15px #ffcf796e}
   #previous:hover,#next:hover{color:#fff9ed;background:#ffedc518}
 }
-@media(max-width:1140px){
-  .top-tools{flex-direction:column;align-items:flex-end;gap:12px}
-  #music{width:min(354px,40vw);gap:8px}
-}
 @media(max-width:820px),(max-height:620px){
-  .top-tools{flex-direction:column;align-items:flex-end;gap:9px}
-  .vinyl{display:none}
-  #music{width:min(282px,41vw);height:56px;gap:6px;padding:6px 7px 6px 15px}
+  .top-tools{--tool:37px;--gap:9px}
+  .utilities button{width:var(--tool);height:var(--tool)}
+  .utilities{gap:var(--gap)}
+  #musicDetails{height:62px;gap:7px;padding:8px 9px 8px 15px}
   .title-window{font-size:13px;line-height:18px}
   .byline{font-size:11px;line-height:15px}
-  .transport button{width:30px}
-  #play{width:32px;height:32px}
-  .transport svg{width:16px;height:16px}
-  .utilities button{width:37px;height:37px}
+  .transport button{width:34px;height:38px}
+  #play{width:35px;height:35px}
+  .transport svg{width:17px;height:17px}
 }
-@media(max-width:720px) and (max-aspect-ratio: 3/4){
+@media(max-width:720px) and (max-aspect-ratio:3/4){
   h1{width:min(30vw,154px)}
-  #music{width:min(293px,58vw)}
 }
 @media(max-width:480px) and (min-aspect-ratio:3/4){
-  #music{width:54vw}
-  .top-tools{top:10px;right:3vw}
-}
-@media(min-width:481px) and (max-width:720px) and (min-aspect-ratio:3/4){
-  #music{width:39vw}
-  .top-tools{right:max(3.6vw,env(safe-area-inset-right))}
-  #elapsed{display:none}
-}
-@media(max-width:520px),(max-height:420px){
-  #music{gap:4px;padding:5px 5px 5px 12px;height:54px}
-  .transport button{width:28px}
-  .byline{font-size:11px}
-  #elapsed{display:none}
-  .title-window{font-size:12px}
-  .utilities{gap:6px}
+  .top-tools{top:max(10px,env(safe-area-inset-top));right:max(3vw,env(safe-area-inset-right))}
 }
 @media(max-width:359px){
-  .transport button{width:26px}
-  #play{width:30px;height:30px}
+  #elapsed{display:none}
+  h1{width:27vw}
 }
 @media(prefers-reduced-motion:reduce){
   #trackTitle{display:block;text-overflow:ellipsis;overflow:hidden}
@@ -267,9 +261,6 @@ html:lang(en) #colors button{width:94px}
 html:lang(en) #note{font-size:15px}
 html:lang(en) .open-label{letter-spacing:.02em}
 html:lang(en) #message{font-family:Georgia,serif}
-@media(min-width:1141px) and (max-width:1310px) {
-  .top-tools{flex-direction:column;align-items:flex-end;gap:10px}
-}
 @media(max-width:820px),(max-height:620px){
   button.lang-switch{height:37px;min-width:68px;font-size:13px;gap:4px}
   .lang-switch svg{height:16px;width:16px}
@@ -283,22 +274,20 @@ html:lang(en) #message{font-family:Georgia,serif}
   html:lang(en) #note{width:max-content;font-size:13px;max-width:94vw;padding:8px 15px}
 }
 @media(max-width:565px) and (min-height:486px){
-  .utilities .lang-switch{order:-1}
-  .top-tools .utilities{gap:7px}
-  .top-tools{gap:8px}
+  .top-tools{--gap:7px}
   .utilities .lang-switch{min-width:60px}
   .utilities .lang-switch svg{display:none}
 }
-@media(max-width:480px) and (max-aspect-ratio:3/4){
-  .top-tools .utilities .lang-switch{position:fixed;left:4.5vw;top:max(13.6svh,calc(4svh + 18vw),calc(env(safe-area-inset-top) + 18vw));min-width:68px}
-  .top-tools .utilities .lang-switch svg{display:block}
+@media(max-width:335px){
+  .top-tools{--gap:5px;--tool:34px}
+  .utilities .lang-switch{min-width:45px}
 }
 @media(max-height:680px){html:lang(en) nav{height:52px}}
 @media(max-height:485px){
   html:lang(en) nav{width:min(92vw,410px);height:45px}
   html:lang(en) nav button,html:lang(en) nav #spark{flex-direction:row;gap:4px;font-size:12px}
   html:lang(en) nav svg{width:17px;height:17px}
-  .top-tools .utilities{gap:6px}
+  .top-tools{--gap:6px;--tool:34px}
   .utilities button,.utilities button.lang-switch{height:34px;width:34px}
   .utilities button.lang-switch{min-width:46px}
   .utilities button.lang-switch svg{display:none}
@@ -306,3 +295,29 @@ html:lang(en) #message{font-family:Georgia,serif}
 }
 
 @media(max-aspect-ratio:4/5){body{background-image:url(portrait.webp)}}
+
+/* On narrow screens use the tool row itself so the open player misses the star. */
+#musicToggle .dismiss-music{display:none}
+@media(max-width:760px){
+  #music{order:1}
+  #musicToggle{z-index:2}
+  #musicDetails{
+    z-index:1;top:50%;right:-8px;width:min(356px,94vw);height:60px;
+    padding:8px calc(var(--tool) + 15px) 8px 15px;gap:8px;border-radius:30px;
+    transform-origin:right center;transform:translateY(-50%) scale(.94)
+  }
+  #musicDetails:before{display:none}
+  #musicToggle[aria-expanded=true]+#musicDetails{transform:translateY(-50%)}
+  #musicToggle[aria-expanded=true]{background-color:#141f36;border-color:#f1d29270}
+  #musicToggle[aria-expanded=true] .dismiss-music{display:block}
+  #musicToggle[aria-expanded=true] .music-note,
+  #musicToggle[aria-expanded=true]:before{display:none}
+  #music:has([aria-expanded=true])+.utilities{visibility:hidden}
+  #musicDetails .transport button:not(#play){width:31px}
+}
+@media(max-width:600px){
+  #world:has(#musicToggle[aria-expanded=true]) h1{visibility:hidden}
+}
+@media(max-width:760px) and (max-height:485px){
+  .top-tools{top:max(17px,env(safe-area-inset-top))}
+}

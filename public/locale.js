@@ -5,6 +5,8 @@ const i18n = (() => {
     greeting: ["Merry Christmas", "圣诞快乐"],
     greetingCard: ["Merry Christmas · Xavier", "圣诞快乐 · Xavier"],
     tree: ["Interactive Christmas tree. Drag or use the arrow keys to rotate. Pinch or scroll to zoom. Tap the star for fireworks.", "互动圣诞树。拖动或按左右键旋转，双指、滚轮或加减键缩放，轻触树枝点亮灯光，轻触树顶星星让星光绽放。"],
+    openMusic: ["Show music player", "展开音乐播放器"],
+    closeMusic: ["Hide music player", "收起音乐播放器"],
     music: ["Christmas music on shuffle", "圣诞音乐 · 随机播放"],
     seek: ["Song position", "歌曲进度"],
     prev: ["Previous track", "上一首"],

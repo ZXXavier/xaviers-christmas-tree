@@ -2,18 +2,67 @@
 (() => {
   const $ = id => document.getElementById(id);
   const songs = [
-    {file: 'last-christmas', title: 'Last Christmas', artist: 'Taylor Swift', label: '#9f293b'},
-    {file: 'all-i-want', title: 'All I Want for Christmas Is You', artist: 'Mariah Carey', label: '#176650'},
-    {file: 'snowman', title: 'Snowman', artist: 'Sia', label: '#37659b'}
+    {file: 'last-christmas', title: 'Last Christmas', artist: 'Taylor Swift'},
+    {file: 'all-i-want', title: 'All I Want for Christmas Is You', artist: 'Mariah Carey'},
+    {file: 'snowman', title: 'Snowman', artist: 'Sia'}
   ];
   const player = $('music'), media = $('recording'), play = $('play');
   const title = $('trackTitle'), slider = $('position');
+  // Pointer type distinguishes a mouse from a tap even on hybrid devices.
+  const toggle=$('musicToggle'), details=$('musicDetails');
+  let closeTimer, dragging=false, inside=false;
+  function expand(open){
+    clearTimeout(closeTimer);
+    if(open===!details.inert)return;
+    details.inert=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+    i18n.label(toggle,open?'closeMusic':'openMusic');
+    if(open)fitTitle();
+  }
+  function leave(){
+    clearTimeout(closeTimer);
+    if(!dragging&&!inside)closeTimer=setTimeout(()=>expand(false),230);
+  }
+  player.addEventListener('pointerenter',e=>{
+    if(e.pointerType!=='mouse')return;
+    inside=true;expand(true);
+  });
+  player.addEventListener('pointerleave',e=>{
+    if(e.pointerType!=='mouse')return;
+    inside=false;leave();
+  });
+  toggle.addEventListener('click',()=>expand(details.inert));
+  toggle.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){
+      e.preventDefault();expand(true);play.focus({preventScroll:true});
+    }
+  });
+  player.addEventListener('focusout',e=>{
+    if(!player.contains(e.relatedTarget)&&!inside)expand(false);
+  });
+  document.addEventListener('pointerdown',e=>{
+    if(!player.contains(e.target))expand(false);
+    else if(e.target===slider&&e.pointerType==='mouse')dragging=true;
+  },true);
+  function releaseSlider(){
+    if(dragging){dragging=false;leave()}
+  }
+  document.addEventListener('pointerup',releaseSlider,true);
+  document.addEventListener('pointercancel',releaseSlider,true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!details.inert){
+      if(player.contains(document.activeElement))toggle.focus({preventScroll:true});
+      expand(false);
+    }
+  });
+
   let queue = [], cursor = -1, attempt = 0;
   const failed = new Set();
   const arrival = $('arrival'), world = $('world');
   let firstVisit = true;
   function offerCard() {
     firstVisit = false;
+    expand(false);
     world.inert = true;
     world.classList.add('sealed');
     arrival.hidden = false;
@@ -89,7 +138,9 @@
     slider.disabled = !total;
     slider.max = total || 1;
     slider.value = now;
-    slider.style.setProperty('--played', (total ? now / total * 100 : 0) + '%');
+    const progress = (total ? now / total * 100 : 0) + '%';
+    slider.style.setProperty('--played', progress);
+    player.style.setProperty('--progress', progress);
     slider.setAttribute('aria-valuetext', clock(now) + ' / ' + clock(total));
     slider.title = clock(now) + ' / ' + clock(total);
     $('elapsed').textContent = clock(now);
@@ -104,7 +155,6 @@
     title.textContent = song.title;
     title.parentElement.title = song.title;
     $('artist').textContent = song.artist;
-    player.style.setProperty('--label', song.label);
     fitTitle();
     if ('mediaSession' in navigator && 'MediaMetadata' in window) {
       navigator.mediaSession.metadata = new MediaMetadata({title: song.title, artist: song.artist});

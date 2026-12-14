@@ -191,4 +191,6 @@ const trunk=sprite(120,c=>{
   stroke(c,'M'+x+' '+y+' l'+(dice()*8-4)+' '+(10+dice()*50),i%2?'#eebc6c1a':'#1f12144a',1+3*dice())
  }
  c.fillStyle=gradient(c,0,0,0,160,'#040c13','#050813a0','#0c0f1511');c.fillRect(20,0,80,160)
+ c.globalCompositeOperation='destination-in';
+ c.fillStyle=gradient(c,0,108,0,155,'#fff','#ffffffad','#fff0');c.fillRect(0,0,120,160)
 },160);

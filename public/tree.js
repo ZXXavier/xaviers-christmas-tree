@@ -1,5 +1,5 @@
 'use strict';
-// Small 3D sprite renderer. The packed atlas keeps a frame down to one draw call.
+// Small 3D sprite renderer. The static atlas batches the foliage, lights and ornaments.
 function renderer(el){
  const opts={alpha:false,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true};
  const gl=el.getContext('webgl',opts);
@@ -25,7 +25,7 @@ function renderer(el){
    begin(){pen.resetTransform();pen.clearRect(0,0,el.width,el.height);pen.globalCompositeOperation='source-over';blending=false},
    draw(s,x,y,w,h=w,a=0,alpha=1,col=null,add=false){
     if(alpha<.02||x+w<0||y+h<0||x-w>W||y-h>H)return;
-    const source=texture(s,col);
+    const source=s.external?s.el:texture(s,col);
     pen.globalAlpha=clamp(alpha);
     if(blending!==add){blending=add;pen.globalCompositeOperation=add?'lighter':'source-over'}
     const co=D*cos(a),si=D*sin(a);
@@ -42,6 +42,17 @@ function renderer(el){
   if(y+s.h+pad>2048)throw Error('atlas overflow');
   g.drawImage(s.el,x,y);s.u=x/2048;s.v=y/2048;s.U=(x+s.w)/2048;s.V=(y+s.h)/2048;
   x+=s.w+pad*2;row=max(row,s.h)
+ }
+ // A separate texture for each parcel lets it sit between layers of foliage.
+ const planes=new WeakMap();
+ function bindPlane(s){
+  let tex=planes.get(s);
+  if(tex){gl.bindTexture(gl.TEXTURE_2D,tex);return}
+  tex=gl.createTexture();planes.set(s,tex);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,s.el);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE)
  }
  const program=gl.createProgram();
  function shader(type,code){const sh=gl.createShader(type);gl.shaderSource(sh,code);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
@@ -79,7 +90,7 @@ function renderer(el){
   },
   draw(s,x,y,w,h=w,a=0,alpha=1,col=null,add=false){
    if(alpha<.004)return;
-   if(n===limit)flush();
+   if(s.external){flush();bindPlane(s)}else if(n===limit)flush();
    const co=cos(a)*.5,si=sin(a)*.5,wx=co*w,wy=si*w,hx=-si*h,hy=co*h;
    const r=col?col[0]*alpha:alpha,g=col?col[1]*alpha:alpha,b=col?col[2]*alpha:alpha,opacity=add?0:alpha;
    let i=n++*32;
@@ -89,6 +100,7 @@ function renderer(el){
     mesh[i++]=right?s.U:s.u;mesh[i++]=down?s.V:s.v;
     mesh[i++]=r;mesh[i++]=g;mesh[i++]=b;mesh[i++]=opacity
    }
+   if(s.external){flush();gl.bindTexture(gl.TEXTURE_2D,artTexture)}
   },end:flush
  }
 }
@@ -140,7 +152,7 @@ function resize(){
  Y=min(H*.818,navTop-(H>680?max(61,H*.072):H>485?24:17));
  slim=clamp(.51+W/H*.61,.754,1);
  // Keep the star clear of the compact player even on short, square screens.
- const player=$('music').getBoundingClientRect();
+ const player=document.querySelector('.top-tools').getBoundingClientRect();
  const clearance=player.left<X+H*.067 ? player.bottom+H*.052+6 : 0;
  const crown=max((W/H<.76?.195:.112)*H,clearance);
  S=min((Y-crown)/1090,W*.937/(962*slim));scale=S*zoom;topY=Y-1090*scale;
@@ -232,6 +244,13 @@ buildTree();
 const black=[.028,.015,.026],bright=[1,.98,.89];
 function illuminate(x,y,w,rgb,l=1,h=w,a=0,img=soft){render.draw(img,x,y,w,h,a,l,rgb,true)}
 function ground(){return Y+(zoom-1)*S*(zoom<1?45:488)}
+// The bottom boughs rest a little higher where the boxes sit under the skirt.
+// Bend both endpoints as they turn, along with the lights on each bough.
+function lift(x,z,y){
+ if(y>265||z<75||abs(x)>393)return 0;
+ const front=clamp((z-75)/158),side=clamp((393-abs(x))/148);
+ return (11+34*clamp(abs(x)/115)-4*clamp(x/120,-1,1))*front*side*clamp((265-y)/150)
+}
 function drawScene(force=false){
  if(render.software&&!force){
   const key=[angle.toFixed(4),zoom.toFixed(4),lean.toFixed(1),mode,wishText].join('/');
@@ -249,13 +268,15 @@ function drawScene(force=false){
  
  // Perspective orbit and projection into CSS pixels.
  for(let i=0;i<grove.length;i++){
-  const o=grove[i];let x=o.x*ca+o.z*sa,z=o.z*ca-o.x*sa;
+  const o=grove[i];if(o.kind==='gift')continue;
+  let x=o.x*ca+o.z*sa,z=o.z*ca-o.x*sa;
   const q=4400/(4400-z);
-  o.sx=X+x*mx*q;o.sy=pivot+((243-o.y)*q-243+lean*z/4300)*m;o.q=q;o.depth=z;
+  o.sx=X+x*mx*q;o.sy=pivot+((243-o.y-lift(x,z,o.y))*q-243+lean*z/4300)*m;o.q=q;o.depth=z;
   if(o.kind==='fir'){
    const az=o.az*ca-o.ax*sa,aq=4400/(4400-az);
-   o.ex=X+(o.ax*ca+o.az*sa)*mx*aq;
-   o.ey=pivot+((243-o.ay)*aq-243+lean*az/4300)*m;
+   const ax=o.ax*ca+o.az*sa;
+   o.ex=X+ax*mx*aq;
+   o.ey=pivot+((243-o.ay-lift(ax,az,o.ay))*aq-243+lean*az/4300)*m;
    o.depth=z*.7+az*.3
   }
  }
@@ -266,12 +287,17 @@ function drawScene(force=false){
  render.draw(soft,X,pivot,372*mx,71*m,0,.63,black);
  render.draw(trunk,X,pivot-79*m,128*mx,166*m);
  for(const o of grove){
+  if(o.kind==='gift'){drawParcel(o);continue}
   if(render.software&&o.inside)continue;
   if(o.depth<0&&-o.depth>o.range*(o.kind==='fir'?.56:.28))continue;
   const x=o.sx,y=o.sy,s=m*o.q,w=s*o.size;
   if(o.kind==='fir'){
    const dx=x-o.ex,dy=y-o.ey,dist=sqrt(dx*dx+dy*dy),len=o.len*s;
    const hei=dist*.89+len*.449,wid=len*(.86+.22*o.phase);
+   if(o.depth>270&&o.y<190&&abs(x-X)<310*mx){
+    const shade=clamp((o.depth-270)/95)*clamp((190-o.y)/65);
+    render.draw(soft,x-dx*.4,y-dy*.4+len*.17,wid*1.46,hei*1.26,Math.atan2(dx,-dy),shade*.35,black)
+   }
    render.draw(pine[o.k],x-dx*.5,y-dy*.5,wid,hei,Math.atan2(dx,-dy),1,o.tint[mode]);
    if(o.frost){
     const wide=len*(.81+.22*o.phase);

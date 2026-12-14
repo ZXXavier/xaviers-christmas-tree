@@ -15,11 +15,11 @@ function stamp(img,x,y,w,alpha=1){
 // The parcels share one transparent texture, but stand at different distances
 // on the snow. Project their feet with the same camera as the tree.
 const presents=new Image(),parcels=[
- {src:0,span:772,x:-166,z:207,width:246,foot:651,
+ {src:0,span:772,x:-166,z:274,width:246,foot:651,
   contour:[[43,517],[118,565],[231,658],[314,650],[512,609],[548,570],[703,519]]},
- {src:1416,span:756,x:176,z:340,width:229,foot:644,lantern:true,
+ {src:1416,span:756,x:176,z:278,width:229,foot:644,lantern:true,
   contour:[[50,537],[185,591],[266,651],[467,618],[549,600],[656,595],[710,559]]},
- {src:776,span:636,x:-48,z:571,width:161,foot:639,
+ {src:776,span:636,x:-21,z:571,width:161,foot:639,
   contour:[[53,536],[203,645],[253,634],[367,603],[396,633],[409,586],[585,537]]}
 ];
 // Powder is pushed up around each footprint. Generate the uneven rim just
@@ -54,7 +54,11 @@ function snowRim(p){
 }
 let giftMask=null;
 presents.onload=()=>{
- for(const p of parcels)p.rim=snowRim(p);
+ for(const p of parcels){
+  p.kind='gift';p.depth=p.z;p.texture=parcelTexture(p);
+  grove.push(p)
+ }
+ imprint='';
  const mask=document.createElement('canvas');mask.width=543;mask.height=181;
  const ctx=mask.getContext('2d');ctx.drawImage(presents,0,0,543,181);
  giftMask=ctx.getImageData(0,0,543,181).data
@@ -66,49 +70,83 @@ function giftBounds(p){
  const foot=ground()+scale*((243+lean)*(q-1)-5);
  return {x:X+p.x*slim*s-w*.5,y:foot-h*p.foot/724,w,h}
 }
+// Use the projected needle coverage for input too. Sample only on a hit,
+// working from front to back, so tapping a branch lights that branch.
+const sprayMasks=new WeakMap();
+function covered(p,x,y){
+ for(let i=grove.length-1;i>=0;i--){
+  const b=grove[i];
+  if(b.depth<=p.depth)break;
+  if(b.kind!=='fir'||b.y>260||(render.software&&b.inside))continue;
+  const dx=b.sx-b.ex,dy=b.sy-b.ey,d=Math.hypot(dx,dy)||.001;
+  const len=b.len*scale*b.q,px=x-b.sx+dx*.5,py=y-b.sy+dy*.5;
+  const u=.5+(py*dx-px*dy)/(d*len*(.86+.22*b.phase));
+  const v=.5-(px*dx+py*dy)/(d*(d*.89+len*.449));
+  if(u<0||v<0||u>=1||v>=1)continue;
+  const sprig=pine[b.k];
+  if(!sprayMasks.has(sprig)){
+   const tile=document.createElement('canvas');tile.width=tile.height=48;
+   const ctx=tile.getContext('2d');ctx.drawImage(sprig.el,0,0,48,48);
+   sprayMasks.set(sprig,ctx.getImageData(0,0,48,48).data)
+  }
+  if(sprayMasks.get(sprig)[(floor(v*48)*48+floor(u*48))*4+3]>100)return true
+ }
+ return hit.some(([cx,cy,r,o])=>o.depth>p.depth&&Math.hypot(x-cx,y-cy)<r*.81)
+}
 function giftAt(x,y){
  if(!giftMask)return false;
- for(const p of parcels){
-  const b=giftBounds(p),u=(x-b.x)/b.w,v=(y-b.y)/b.h;
+ for(let i=parcels.length-1;i>=0;i--){
+  const p=parcels[i],b=giftBounds(p),u=(x-b.x)/b.w,v=(y-b.y)/b.h;
   if(u<0||u>=1||v<0||v>=1)continue;
   const px=floor((p.src+u*p.span)/4),py=floor(v*181);
-  if(giftMask[(py*543+px)*4+3]>95)return true
+  if(giftMask[(py*543+px)*4+3]>95)return !covered(p,x,y)
  }
  return false
 }
-function pool(x,y,rx,ry,colors){
- f.save();f.translate(x,y);f.scale(1,ry/rx);halo(f,0,0,rx,colors);f.restore()
-}
-function paintGifts(q){
- if(!giftMask)return;
- f.save();f.globalCompositeOperation='source-over';f.globalAlpha=1;
- const flame=.92+.05*sin(q*5.2)+.03*sin(q*13.1);
- for(const p of parcels){
-  const {x,y,w,h}=giftBounds(p);
-  if(y>H)continue;
-  f.save();f.translate(x,y);f.scale(w/p.span,h/724);
-  const mid=p.span*.5;
-  // Blue ambient occlusion on snow, and a narrower contact shadow at each base.
-  pool(mid-85,601,mid*1.52,149,['#1c2f54b2','#25355f6e','#25385d00']);
-  pool(mid-32,594,mid*1.19,119,['#131838c2','#1d2a4b8c','#2e3b5900']);
-  if(p.lantern){
-   f.globalAlpha=flame;
-   pool(585,578,486,194,['#ffd298e8','#ffad5961','#ffb36700']);
-   pool(563,560,152,49,['#341b11ec','#3b2116b3','#21132500']);
-   f.globalAlpha=1
-  }
-  f.drawImage(presents,p.src,0,p.span,724,0,0,p.span,724);
-  f.drawImage(p.rim,-80,442);
-  f.globalCompositeOperation='lighter';
-  // Warm light from the lowest strand grazing the paper and fabric.
-  halo(f,mid,350,348,['#ffbc650a','#ff943905','#ff6a0600']);
-  if(p.lantern){
-   f.globalAlpha=flame;
-   halo(f,559,419,188,['#ffb765ab','#ff91232c','#ff9b3100'])
-  }
-  f.restore()
+// Bake the shadow, cloth and snow into a single transparent plane. The extra
+// area lets the pools of light on the snow fade out beyond the paper.
+function parcelTexture(p){
+ const el=document.createElement('canvas');el.width=1024;el.height=512;
+ const f=el.getContext('2d'),flame=.91;
+ f.scale(1024/1320,512/852);f.translate(266,0);
+ function pool(x,y,rx,ry,colors){
+  f.save();f.translate(x,y);f.scale(1,ry/rx);halo(f,0,0,rx,colors);f.restore()
  }
- f.restore()
+ const mid=p.span*.5;
+ // Blue ambient occlusion on snow, and a narrower contact shadow at each base.
+ pool(mid-85,601,mid*1.52,149,['#1c2f54b2','#25355f6e','#25385d00']);
+ pool(mid-32,594,mid*1.19,119,['#131838c2','#1d2a4b8c','#2e3b5900']);
+ if(p.lantern){
+  f.globalAlpha=flame;
+  pool(585,578,486,194,['#ffd298e8','#ffad5961','#ffb36700']);
+  pool(563,560,152,49,['#341b11ec','#3b2116b3','#21132500']);
+  f.globalAlpha=1
+ }
+ f.drawImage(presents,p.src,0,p.span,724,0,0,p.span,724);
+ f.drawImage(snowRim(p),-80,442);
+ f.globalCompositeOperation='source-atop';
+ if(p.z<400){
+  f.fillStyle=gradient(f,0,140,0,480,'#020d23a8','#07152a00');
+  f.fillRect(0,0,p.span,488)
+ }
+ // Warm light from the lowest strand grazing the paper and fabric.
+ halo(f,mid,350,348,['#ffbc650a','#ff943905','#ff6a0600']);
+ if(p.lantern){
+  f.globalAlpha=flame;
+  halo(f,559,419,188,['#ffda8960','#ff912324','#ff9b3100'])
+ }
+
+ return {el,w:1024,h:512,u:0,v:0,U:1,V:1,external:true}
+}
+function drawParcel(p){
+ const {x,y,w,h}=giftBounds(p);
+ if(y>H)return;
+ const s=w/p.span;
+ render.draw(p.texture,x+(660-266)*s,y+426*s,1320*s,852*s);
+ if(p.lantern){
+  const flame=quiet?0:.045*sin(t*5.2)+.025*sin(t*13.1);
+  illuminate(x+559*s,y+419*s,365*s,[1,.53,.18],.37+flame)
+ }
 }
 function effects(){
  f.clearRect(0,0,W,H);const sch=schemes[mode],q=quiet?0:t,sceneR=scale*slim;
@@ -169,7 +207,7 @@ function effects(){
   stamp(glowStamp[mode],x,y,width,light);
   if(p.d>.88&&flash>.58)stamp(shine.el,x,y,width*1.46,light*.91)
  }
- if(!sealed)paintGifts(q);
+
  if(snowAlpha>.002){
   const count=min(snow.length,floor(W*H/1760+125));
   for(let i=0;i<count;i++){
