@@ -150,15 +150,17 @@
    summary('places',places,item=>locationOf(item));
    summary('devices',devices,item=>device[item.device]||'其他');
    const visits=tab==='visits';
-   const headings=visits?['访问时间','IP 地址','城市 / 地区','设备','入口']:['发布时间','昵称','心愿内容','操作'];
+   const headings=visits?['访问时间','IP 地址','城市 / 地区','设备','入口']:['发布时间','昵称','心愿内容','发布 IP','城市 / 地区','操作'];
    const table=node('table',undefined,tab),head=table.createTHead().insertRow(),body=table.createTBody();
    headings.forEach(label=>head.append(node('th',label)));
    for(const item of items) {
      const row=body.insertRow();
      const fields=visits?[format(item.ts),item.ip,locationOf(item,true),device[item.device]||'其他',item.page==='card'?'贺卡':'圣诞树']:
-       [format(item.created),item.name||'匿名',item.message,removeButton(item)];
+       [format(item.created),item.name||'匿名',item.message,item.wish_id?(item.ip||'未知'):'未记录',
+        item.wish_id?locationOf(item,true):'未记录',removeButton(item)];
      fields.forEach((value,i)=>{
-       const cell=row.insertCell();cell.dataset.label=visits&&i===2?'地区':headings[i];
+       const cell=row.insertCell();cell.dataset.label=headings[i]==='城市 / 地区'?'地区':headings[i];
+       if(!visits&&(i===3||i===4)&&!item.wish_id)cell.className='unknown';
        cell.append(value instanceof Node?value:node('span',value));
      });
    }
@@ -171,8 +173,8 @@
    if(!expires||Date.now()>=expires)return reset('请重新登录。');
    const v=++version,visits=tab==='visits';
    document.querySelectorAll('[data-tab]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.tab===tab)));
-   text('description',visits?'近 7 天 · 按访问时间倒序':'所有公开心愿 · 不含私密心愿');
-   $('query').placeholder=visits?'搜索 IP、城市或地区':'搜索昵称或心愿';
+   text('description',visits?'近 7 天 · 按访问时间倒序':'发布 IP 与估算城市仅站主可见，旧心愿未记录。');
+   $('query').placeholder=visits?'搜索 IP、城市或地区':'昵称、心愿、IP 或城市';
    $('next').disabled=$('prev').disabled=$('refresh').disabled=true;
    $('records').replaceChildren();text('pageInfo','加载中…');notice();
    const today=Math.floor(new Date().setHours(0,0,0,0)/1000);

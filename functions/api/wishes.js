@@ -1,4 +1,5 @@
 // Public wishes only. Private messages never enter this API.
+import {wishOriginSchema,sourceOf} from '../../lib/records.js';
 const pageSize = 12;
 const columns = 'id, name, message';
 const schema = [
@@ -78,7 +79,7 @@ async function processRequest(request,db,url) {
     if (!Number.isSafeInteger(body.id)||body.id<1) return reply({error:'invalid'},400);
     const statement=db.prepare('DELETE FROM wishes WHERE id=? AND proof=?').bind(body.id,proof);
     const {result,total}=await withTotal(db,statement);
-    return result.meta.changes===1 ? reply({withdrawn:true,total}) : reply({error:'missing'},404);
+    return result.meta.changes>0 ? reply({withdrawn:true,total}) : reply({error:'missing'},404);
   }
   if (body.action==='mine') {
     const wish=await db.prepare('SELECT '+columns+' FROM wishes WHERE proof=?').bind(proof).first();
@@ -95,8 +96,17 @@ async function processRequest(request,db,url) {
   if (!await allow(db,request.headers.get('CF-Connecting-IP')||'unknown',now)) return reply({error:'slow'},429);
   const insert=db.prepare('INSERT INTO wishes(name,message,created,proof) VALUES(?,?,?,?) RETURNING '+columns)
     .bind(name,message,now,proof);
-  const {result,total}=await withTotal(db,insert);
-  return reply({wish:result.results[0],total},201);
+  // Atomically attach the submitting request to this specific new row. Old
+  // wishes and idempotent retries must never acquire a different source.
+  const {ip,country,region,city}=sourceOf(request);
+  const [,result,,count]=await db.batch([
+    db.prepare(wishOriginSchema),
+    insert,
+    db.prepare('INSERT INTO wish_origins(wish_id,ip,country,region,city) SELECT id,?,?,?,? FROM wishes WHERE proof=?')
+      .bind(ip,country,region,city,proof),
+    db.prepare('SELECT COUNT(*) AS total FROM wishes')
+  ]);
+  return reply({wish:result.results[0],total:count.results[0].total},201);
 }
 export async function onRequest({request,env}) {
   const db=env.WISHES,url=new URL(request.url);

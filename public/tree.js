@@ -23,11 +23,19 @@ function renderer(el){
   return {
    software:true,
    begin(){pen.resetTransform();pen.clearRect(0,0,el.width,el.height);pen.globalCompositeOperation='source-over';blending=false},
-   draw(s,x,y,w,h=w,a=0,alpha=1,col=null,add=false){
+   draw(s,x,y,w,h=w,a=0,alpha=1,col=null,add=false,corners=null){
     if(alpha<.02||x+w<0||y+h<0||x-w>W||y-h>H)return;
-    const source=s.external?s.el:texture(s,col);
+    const source=s.external&&!corners?s.el:texture(s,col);
     pen.globalAlpha=clamp(alpha);
     if(blending!==add){blending=add;pen.globalCompositeOperation=add?'lighter':'source-over'}
+    if(corners){
+     // The 2D fallback uses the mean of the projected opposite edges.
+     const [p,q,r,u]=corners;
+     const ax=(q.x-p.x+r.x-u.x)*.5,ay=(q.y-p.y+r.y-u.y)*.5;
+     const bx=(u.x-p.x+r.x-q.x)*.5,by=(u.y-p.y+r.y-q.y)*.5;
+     pen.setTransform(D*ax,D*ay,D*bx,D*by,D*(p.x+q.x+r.x+u.x)/4,D*(p.y+q.y+r.y+u.y)/4);
+     pen.drawImage(source,-.5,-.5,1,1);return
+    }
     const co=D*cos(a),si=D*sin(a);
     pen.setTransform(co,si,-si,co,x*D,y*D);pen.drawImage(source,-w/2,-h/2,w,h)
    },end(){}
@@ -88,7 +96,7 @@ function renderer(el){
    this.draw(quad,X,H*.5,W,H);flush();
    gl.bindTexture(gl.TEXTURE_2D,artTexture)
   },
-  draw(s,x,y,w,h=w,a=0,alpha=1,col=null,add=false){
+  draw(s,x,y,w,h=w,a=0,alpha=1,col=null,add=false,corners=null){
    if(alpha<.004)return;
    if(s.external){flush();bindPlane(s)}else if(n===limit)flush();
    const co=cos(a)*.5,si=sin(a)*.5,wx=co*w,wy=si*w,hx=-si*h,hy=co*h;
@@ -96,7 +104,8 @@ function renderer(el){
    let i=n++*32;
    for(let k=0;k<4;k++){
     const right=k===1||k===2,down=k>=2;
-    mesh[i++]=x+(right?wx:-wx)+(down?hx:-hx);mesh[i++]=y+(right?wy:-wy)+(down?hy:-hy);
+    mesh[i++]=corners?corners[k].x:x+(right?wx:-wx)+(down?hx:-hx);
+    mesh[i++]=corners?corners[k].y:y+(right?wy:-wy)+(down?hy:-hy);
     mesh[i++]=right?s.U:s.u;mesh[i++]=down?s.V:s.v;
     mesh[i++]=r;mesh[i++]=g;mesh[i++]=b;mesh[i++]=opacity
    }
@@ -253,8 +262,8 @@ function lift(x,z,y){
 }
 function drawScene(force=false){
  if(render.software&&!force){
-  const key=[angle.toFixed(4),zoom.toFixed(4),lean.toFixed(1),mode,wishText].join('/');
-  const reacting=t-flying<1.25;
+  const key=[angle.toFixed(4),zoom.toFixed(4),lean.toFixed(1),mode,wishText,window.sharedTree?.stamp()].join('/');
+  const reacting=t-flying<1.25||window.sharedTree?.moving();
   if(key===imprint&&!reacting&&lastRender>flying+1.25)return;
   imprint=key;lastRender=t
  }
@@ -265,10 +274,11 @@ function drawScene(force=false){
  const pivot=ground();
  topY=pivot-1090*m;
  render.begin();hit.length=0;
+ window.sharedTree?.prepare();
  
  // Perspective orbit and projection into CSS pixels.
  for(let i=0;i<grove.length;i++){
-  const o=grove[i];if(o.kind==='gift')continue;
+  const o=grove[i];if(o.kind==='gift'||o.kind==='letter')continue;
   let x=o.x*ca+o.z*sa,z=o.z*ca-o.x*sa;
   const q=4400/(4400-z);
   o.sx=X+x*mx*q;o.sy=pivot+((243-o.y-lift(x,z,o.y))*q-243+lean*z/4300)*m;o.q=q;o.depth=z;
@@ -288,6 +298,7 @@ function drawScene(force=false){
  render.draw(trunk,X,pivot-79*m,128*mx,166*m);
  for(const o of grove){
   if(o.kind==='gift'){drawParcel(o);continue}
+  if(o.kind==='letter'){window.sharedTree?.draw(o);continue}
   if(render.software&&o.inside)continue;
   if(o.depth<0&&-o.depth>o.range*(o.kind==='fir'?.56:.28))continue;
   const x=o.sx,y=o.sy,s=m*o.q,w=s*o.size;

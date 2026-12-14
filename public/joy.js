@@ -77,7 +77,7 @@ function covered(p,x,y){
  for(let i=grove.length-1;i>=0;i--){
   const b=grove[i];
   if(b.depth<=p.depth)break;
-  if(b.kind!=='fir'||b.y>260||(render.software&&b.inside))continue;
+  if(b.kind!=='fir'||(p.kind==='gift'&&b.y>260)||(render.software&&b.inside))continue;
   const dx=b.sx-b.ex,dy=b.sy-b.ey,d=Math.hypot(dx,dy)||.001;
   const len=b.len*scale*b.q,px=x-b.sx+dx*.5,py=y-b.sy+dy*.5;
   const u=.5+(py*dx-px*dy)/(d*len*(.86+.22*b.phase));
@@ -208,7 +208,6 @@ function effects(){
   if(p.d>.88&&flash>.58)stamp(shine.el,x,y,width*1.46,light*.91)
  }
 
- if(!sealed)window.sharedTree?.paint();
  if(snowAlpha>.002){
   const count=min(snow.length,floor(W*H/1760+125));
   for(let i=0;i<count;i++){

@@ -30,11 +30,12 @@ async function list({db,now,data}) {
   if (!Number.isSafeInteger(day)||day<now-93600||day>now+600||
       !Number.isSafeInteger(page)||page<0||page>1000000||
       typeof q!=='string'||q.length>100) return json({error:'invalid'},400);
-  const fields=isVisits?'id,ts,ip,country,region,city,device,page':'id,created,name,message';
+  const fields=isVisits?'id,ts,ip,country,region,city,device,page':'id,created,name,message,wish_id,ip,country,region,city';
   const args=isVisits?[now-week]:[];
-  let from=isVisits?' FROM visits WHERE ts>?':' FROM wishes WHERE 1=1';
+  let from=isVisits?' FROM visits WHERE ts>?':' FROM wishes LEFT JOIN wish_origins ON wish_id=wishes.id WHERE 1=1';
   if (q.trim()) {
-    const match=isVisits?"ip||' '||country||' '||region||' '||city":"name||' '||message";
+    const network="coalesce(ip,'')||' '||coalesce(country,'')||' '||coalesce(region,'')||' '||coalesce(city,'')";
+    const match=isVisits?network:"name||' '||message||' '||"+network;
     from+=' AND instr(lower('+match+'),lower(?))>0';
     args.push(q.trim());
   }
@@ -79,7 +80,7 @@ async function admin(ctx) {
     const removed=await db.prepare('DELETE FROM wishes WHERE id=? AND created=? AND EXISTS '+
       '(SELECT 1 FROM owner_sessions WHERE digest=? AND expires>? AND revoked=0)')
       .bind(data.id,data.created,proof,now).run();
-    return removed.meta.changes===1 ? json({ok:true}) : json({error:'missing'},404);
+    return removed.meta.changes>0 ? json({ok:true}) : json({error:'missing'},404);
   }
   return json({error:'action'},400);
 }

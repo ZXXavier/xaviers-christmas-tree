@@ -48,7 +48,16 @@ td:first-child,th:first-child{width:20%;font-variant-numeric:tabular-nums}
 .visits td:nth-child(2),.visits th:nth-child(2){width:27%}
 .visits td:nth-child(2){font:13px/1.5 ui-monospace,monospace}
 .visits td:nth-child(3),.visits th:nth-child(3){width:27%}
-.wishes td:nth-child(3),.wishes th:nth-child(3){width:48%}
+.wishes td:nth-child(4){font:13px/1.5 ui-monospace,monospace}
+.wishes .unknown{color:#617771;font-size:13px;font-family:inherit}
+@media(min-width:761px){
+ .wishes :is(th,td){padding-inline:12px}
+ .wishes :is(th,td):first-child{width:16%;padding-left:19px}
+ .wishes :is(th,td):nth-child(2){width:11%}
+ .wishes :is(th,td):nth-child(3){width:27%}
+ .wishes :is(th,td):nth-child(4){width:19%}
+ .wishes :is(th,td):last-child{width:88px}
+}
 tr:hover td{background:#fbfcfa}
 .danger{color:#a0362c;border-color:#eed3ce;font-size:13px;padding:5px 12px}
 .empty{text-align:center;padding:55px 15px;border-block:1px solid var(--rule);color:var(--muted)}
