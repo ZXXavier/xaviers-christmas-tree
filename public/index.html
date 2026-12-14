@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030b20">
+<title>Xavier's Christmas tree</title>
+<meta name="description" content="轻触树顶的星星，点亮雪夜里的烟花。愿你的圣诞心愿成真。">
+<meta property="og:title" content="Xavier's Christmas tree">
+<meta property="og:description" content="轻触树顶的星星，点亮雪夜里的烟花。愿你的圣诞心愿成真。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://christmas.zhangxiaxu.com/">
+<meta name="twitter:title" content="Xavier's Christmas tree">
+<link rel="canonical" href="https://christmas.zhangxiaxu.com/">
+<link rel="preload" as="image" href="winter.png">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23ffdc87' d='M15 0l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z'/%3E%3C/svg%3E">
+</head>
+<body>
+<main id="world" aria-label="Xavier's Christmas tree">
+  <canvas id="land"></canvas>
+  <canvas id="scene" tabindex="0" aria-label="互动圣诞树。拖动或按左右键旋转，双指、滚轮或加减键缩放，轻触树枝点亮灯光，轻触树顶星星让星光绽放。"></canvas>
+  <canvas id="fx"></canvas>
+  <h1 aria-label="Merry Christmas"><canvas id="greeting" width="810" height="470"></canvas></h1>
+  <div class="utilities" role="group" aria-label="场景设置">
+    <button id="music" aria-label="播放圣诞音乐" title="播放圣诞音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2.6V16M9 9.5l11-2.6"/><ellipse cx="6.1" cy="18.7" rx="2.9" ry="2.2" transform="rotate(-18 6 19)"/><ellipse cx="17" cy="16.4" rx="2.9" ry="2.2" transform="rotate(-18 17 16)"/></svg></button>
+    <button id="snow" aria-pressed="true" title="关闭飘雪" aria-label="关闭飘雪"><svg viewBox="0 0 24 24"><g id="arm"><path d="M12 1v22M9.4 3.5 12 6l2.6-2.5M9.4 20.5 12 18l2.6 2.5"/></g><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(-60 12 12)"/></svg></button>
+    <button id="full" title="全屏欣赏" aria-label="全屏欣赏"><svg viewBox="0 0 24 24"><path d="M8.5 4H4v4.5M15.5 4H20v4.5M8.5 20H4v-4.5M15.5 20H20v-4.5"/></svg></button>
+  </div>
+  <p class="hint" id="hint"><span>拖动旋转</span><i></i><span id="scaleHint">滚轮缩放</span><i></i><span>轻触点亮</span></p>
+  <nav aria-label="圣诞树互动">
+    <button id="palette" aria-controls="colors" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 0 0 0 19c1.6 0 2.3-1.4 1.6-2.7q-2-3.9 3-3.9c3.1 0 5-1.2 5-4.2C21.6 6 17 2.5 12 2.5Z"/><g fill="currentColor" stroke="none"><circle cx="6.7" cy="13.5" r="1.32"/><circle cx="8" cy="8.5" r="1.32"/><circle cx="12.6" cy="6.9" r="1.32"/><circle cx="17" cy="9.2" r="1.32"/></g></svg>换装</button>
+    <em></em>
+    <button id="spark"><svg viewBox="0 0 24 24"><path d="M10.2 4.3c1.3 6.9 2.2 7.8 8.4 9.1-6.2 1.3-7.1 2.2-8.4 8.8-1.2-6.6-2.1-7.5-8.3-8.8 6.2-1.3 7.1-2.2 8.3-9.1Z"/><path d="m18.9 1.5.9 3.2 3 1-3 1-.9 3.2-1.1-3.2-2.9-1 2.9-1z" fill="currentColor" stroke-width=".75"/><path d="M4 2.3v4M2 4.3h4"/></svg>绽放</button>
+    <em></em>
+    <button id="wish"><svg viewBox="0 0 24 24"><path d="m15 2.1 2.3 4.6 5.1.8-3.7 3.6.9 5.1-4.6-2.4-4.5 2.4.9-5.1-3.7-3.6 5.1-.8Z"/><path d="M8 11 2 17m5.1-.2L2.9 21m10.6-4.6-5 5.1"/></svg>许愿</button>
+    <em></em>
+    <button id="photo"><svg viewBox="0 0 24 24"><path d="M4.2 6.8h3l1.6-2.9H15l1.6 2.9h3.2A2.2 2.2 0 0 1 22 9v9a2.2 2.2 0 0 1-2.2 2.2H4.2A2.2 2.2 0 0 1 2 18V9a2.2 2.2 0 0 1 2.2-2.2Z"/><circle cx="12" cy="13.1" r="4.3"/></svg>拍照</button>
+  </nav>
+  <div id="colors" hidden role="group" aria-label="选择灯光主题"></div>
+  <div id="note" role="status"></div>
+  <div id="flash"></div>
+</main>
+<dialog id="wishes" aria-labelledby="wishTitle">
+  <button class="close" aria-label="关闭"></button>
+  <div class="sigil">✧&ensp;✦&ensp;✧</div>
+  <h2 id="wishTitle">圣诞星愿</h2>
+  <form id="wishForm">
+    <label for="letter">写下心愿，把它挂在圣诞树上。</label>
+    <div class="letter"><textarea placeholder="这个圣诞，我希望……" id="letter" maxlength="60" rows="3" required></textarea><small id="count">0 / 60</small></div>
+    <button type="submit" class="mainAction">挂上心愿</button>
+    <p class="caption" id="privacy">心愿仅保存在此浏览器中</p>
+  </form>
+  <div id="keepsake" hidden><p id="message"></p><div class="actions"><button id="remove">摘下</button><button id="rewrite" class="mainAction">改写心愿</button></div></div>
+</dialog>
+<dialog id="snapshot" aria-label="圣诞留影">
+  <button class="close" aria-label="关闭"></button>
+  <img id="card" alt="我的圣诞树照片">
+  <div class="actions"><button id="retry">重拍</button><a class="mainAction" id="download" download="Merry-Christmas.png">保存照片</a></div>
+  <p class="caption" id="saveHint">也可以长按照片保存到相册</p>
+</dialog>
+<script src="art.js"></script>
+<script src="tree.js"></script>
+<script src="joy.js"></script>
+</body>
+</html>
