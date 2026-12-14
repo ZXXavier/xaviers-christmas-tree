@@ -15,3 +15,5 @@ Run `python3 -m http.server 8000 --directory public` from the repository root an
 ## Deployment
 
 Cloudflare Pages publishes the `public` directory from `main`. The production hostname is `christmas.zhangxiaxu.com`.
+
+A Pages Function in `functions/music/` serves byte ranges for audio seeking. Only `/music/*` goes through the function. For local playback tests with range support, use `npx wrangler pages dev public` from the project root.
