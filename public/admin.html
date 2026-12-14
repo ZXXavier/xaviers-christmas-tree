@@ -7,8 +7,8 @@
 <meta name="referrer" content="strict-origin">
 <meta name="theme-color" content="#102c28">
 <title>圣诞树管理 · Xavier Zhang</title>
-<link rel="stylesheet" href="/admin.css?v=1">
-<script src="/admin.js?v=1" defer></script>
+<link rel="stylesheet" href="/admin.css?v=account1">
+<script src="/admin.js?v=account1" defer></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><symbol viewBox="0 0 48 52" id="pine"><path d="M24 3v10m-5-5h10M24 15 11 29h6L6 41h36L31 29h6L24 15Zm0 26v8m-7 0h14" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.1" stroke-linecap="round"/><circle cx="24" cy="8" r="2.6" fill="currentColor"/></symbol></svg>
@@ -17,16 +17,23 @@
     <div class="seal"><svg aria-hidden="true"><use href="#pine"/></svg></div>
     <div class="kicker">Xavier’s Christmas Tree</div>
     <h1>圣诞树管理</h1>
-    <p>选择你的专属登录文件。密钥只在本机使用，不会上传。</p>
-    <button id="choose" class="primary" disabled>选择密钥文件登录</button>
-    <input id="file" type="file" accept=".txt,text/plain" hidden>
+    <form id="signin" method="post" autocomplete="on">
+      <label for="username">账号</label>
+      <input id="username" name="username" autocomplete="username" required maxlength="64" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="请输入账号">
+      <label for="password">密码</label>
+      <div class="secretField">
+        <input type="password" id="password" name="password" autocomplete="current-password" required maxlength="256" placeholder="请输入密码">
+        <button id="reveal" type="button" aria-label="显示密码" aria-controls="password" aria-pressed="false">显示</button>
+      </div>
+      <button id="submitLogin" class="primary" type="submit" disabled>登录</button>
+    </form>
     <p role="status" id="loginStatus">正在检查登录状态…</p>
     <a href="/">返回圣诞树 ↗</a>
   </section>
 </main>
 <main id="desk" hidden>
   <header><div class="wrap mast"><svg aria-hidden="true"><use href="#pine"/></svg><div><strong>圣诞树管理</strong><div class="kicker">Xavier Zhang</div></div>
-    <a href="/" target="_blank" rel="noreferrer">查看网站 ↗</a><button id="logout">退出登录</button></div></header>
+    <a href="/" target="_blank" rel="noreferrer">查看网站 ↗</a><button id="editPassword">修改密码</button><button id="logout">退出登录</button></div></header>
   <div class="wrap">
     <div class="line title"><h1>访问概览</h1><div class="line"><time id="stamp"></time><button id="refresh">刷新</button></div></div>
     <section id="cards" aria-label="访问统计">
@@ -59,6 +66,19 @@
     <p class="caption">城市由 Cloudflare 根据 IP 估算。代理、移动网络和共用网络可能影响准确性。访问记录不关联心愿。</p>
   </div>
 </main>
+<dialog id="passwordBox" aria-labelledby="changeTitle">
+  <h2 id="changeTitle">修改密码</h2>
+  <form id="changeForm" method="post" autocomplete="on">
+    <label for="oldPassword">当前密码</label>
+    <input id="oldPassword" type="password" required maxlength="256" autocomplete="current-password">
+    <label for="newPassword">新密码</label>
+    <input id="newPassword" type="password" required minlength="12" maxlength="256" autocomplete="new-password" placeholder="至少 12 个字符">
+    <label for="againPassword">确认新密码</label>
+    <input id="againPassword" type="password" required maxlength="256" autocomplete="new-password">
+    <p id="changeStatus" role="status">修改成功后，所有设备都需要重新登录。</p>
+    <div class="line"><button type="button" id="cancelChange">取消</button><button type="submit" id="savePassword">保存新密码</button></div>
+  </form>
+</dialog>
 <dialog id="confirm" aria-labelledby="removeTitle">
   <h2 id="removeTitle">删除这条公开心愿？</h2>
   <p id="excerpt"></p>

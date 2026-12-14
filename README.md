@@ -16,7 +16,7 @@ The service limits publication per network address to one submission every 30 se
 
 ## Site management
 
-Open `/admin` on the production hostname. Sign-in requires the owner's P-256 file. The browser signs a fresh, short-lived challenge locally. Only the public verification key belongs in `lib/owner.js`. Keep the signing file out of the repository. Replace the verification key and redeploy to revoke the old file and its sessions. Sessions expire in one hour. Signing out revokes the current session.
+Open `/admin` on the production hostname with the owner account. There is no public sign-up. The browser stretches the password with PBKDF2-SHA256 and a random salt before sending a password-equivalent value over HTTPS. D1 stores a separate HMAC verifier. Never log request bodies or commit credentials. Failed attempts are throttled. Sessions expire in one hour. Signing out revokes the current session. Changing the password requires the current password and ends all sessions. The original file-based login is disabled.
 
 The private dashboard lists recent visits separately from public wishes. An owner can search and delete public wishes after confirmation. No visitor address is stored in the wishes table. A visible page load sends one first-party visit request unless local preferences, Do Not Track or Global Privacy Control disable it. No full URLs or device identifiers are stored. The visit endpoint ignores common bots and accepts at most 30 visits per IP per minute.
 

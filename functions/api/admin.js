@@ -1,42 +1,21 @@
-import {endpoint,json,site,week,prune} from '../../lib/records.js';
-import {publicKey,installAccount,readAccount,passwordLogin} from '../../lib/owner.js';
+import {endpoint,json,week,prune} from '../../lib/records.js';
+import {changePassword,readAccount,passwordLogin} from '../../lib/owner.js';
 
 const cookieName='__Host-tree-owner', lifetime=3600, pageSize=20;
-const bytes=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 const hex=array=>Array.from(array,b=>b.toString(16).padStart(2,'0')).join('');
 const cookie=(token,age)=>cookieName+'='+token+'; Max-Age='+age+'; Path=/; Secure; HttpOnly; SameSite=Strict';
 const encode=value=>new TextEncoder().encode(value);
 async function digest(token) {
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',encode(publicKey+'|'+token))));
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',encode('session-v2|'+token))));
 }
 const signedOut=now=>json({signedIn:false,now},401,cookie('',0));
-
-async function login({db,data,now}) {
-  const {issued,nonce,signature}=data;
-  if (!Number.isSafeInteger(issued)||issued>now+5||issued<now-90||
-      typeof nonce!=='string'||!/^[0-9a-f]{64}$/.test(nonce)||
-      typeof signature!=='string'||!/^[A-Za-z0-9+/]{86}==$/.test(signature)) return signedOut(now);
-  const key=await crypto.subtle.importKey('spki',bytes(publicKey),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-  const message=encode(site+'/admin\n'+issued+'\n'+nonce);
-  const valid=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,bytes(signature),message);
-  if (!valid) return signedOut(now);
-  const token=hex(crypto.getRandomValues(new Uint8Array(32)));
-  const expires=now+lifetime;
-  const [,result]=await db.batch([
-    db.prepare('DELETE FROM owner_sessions WHERE expires<=?').bind(now),
-    db.prepare('INSERT OR IGNORE INTO owner_sessions(digest,nonce,expires) VALUES(?,?,?)')
-      .bind(await digest(token),nonce,expires)
-  ]);
-  if (result.meta.changes!==1) return signedOut(now);
-  return json({signedIn:true,expires,now},200,cookie(token,lifetime));
-}
 
 async function issue({db,now},account) {
   const token=hex(crypto.getRandomValues(new Uint8Array(32)));
   const nonce=hex(crypto.getRandomValues(new Uint8Array(32)));
   const expires=now+lifetime;
   const [,result]=await db.batch([
-    db.prepare('DELETE FROM owner_sessions WHERE expires<=?').bind(now),
+    db.prepare('DELETE FROM owner_sessions WHERE expires<=? OR revoked=1').bind(now),
     db.prepare('INSERT INTO owner_sessions(digest,nonce,expires) SELECT ?,?,? FROM owner_account WHERE id=1 AND verifier=?')
       .bind(await digest(token),nonce,expires,account.verifier)
   ]);
@@ -77,7 +56,6 @@ async function list({db,now,data}) {
 
 async function admin(ctx) {
   const {db,data,request,now}=ctx;
-  if (data.action==='login') return login(ctx);
   if (data.action==='password') return passwordLogin(ctx,account=>issue(ctx,account));
   const token=/(?:^|;\s*)__Host-tree-owner=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get('Cookie')||'')?.[1];
   const proof=token?await digest(token):null;
@@ -85,9 +63,12 @@ async function admin(ctx) {
     .bind(proof,now).first();
   if (data.action==='session') return json({signedIn:!!session,expires:session?.expires,now,salt:(await readAccount(db))?.salt||null});
   if (!session) return signedOut(now);
-  if (data.action==='installAccount') return installAccount(ctx);
+  if (data.action==='changePassword') {
+    const response=await changePassword(ctx);
+    if(response.ok)response.headers.set('Set-Cookie',cookie('',0));
+    return response;
+  }
   if (data.action==='logout') {
-    // Keep the nonce until expiry so the login signature cannot be replayed.
     await db.prepare('UPDATE owner_sessions SET revoked=1 WHERE digest=?').bind(proof).run();
     return json({signedIn:false},200,cookie('',0));
   }

@@ -29,7 +29,7 @@
    clearTimeout(timer);expires=0;pending=null;
    $('confirm').close();$('desk').hidden=true;$('gate').hidden=false;
    for(const id of ['records','excerpt','devices','places','stamp','pageInfo','notice','hits','ips','lifetime','wishes'])$(id).replaceChildren();
-   $('query').value='';$('file').value='';$('choose').disabled=false;$('logout').disabled=false;
+   $('query').value='';$('passwordBox').close();$('changeForm').reset();$('signin').reset();reveal(false);$('submitLogin').disabled=false;$('logout').disabled=false;
    tab='visits';page=0;query='';
    text('loginStatus',message);
  }
@@ -37,7 +37,7 @@
    clearTimeout(timer);
    const duration=(session.expires-session.now)*1000;
    expires=Date.now()+duration;
-   timer=setTimeout(()=>reset('登录已过期，请重新选择密钥。'),duration);
+   timer=setTimeout(()=>reset('登录已过期，请重新登录。'),duration);
    $('gate').hidden=true;$('desk').hidden=false;
    load();
  }
@@ -47,26 +47,65 @@
      if(session.signedIn)enter(session);else reset('仅限网站所有者 · 登录有效期 1 小时');
    }catch{reset('暂时无法连接后台，请刷新后重试。')}
  }
- $('choose').onclick=()=>$('file').click();
- $('file').onchange=async()=>{
-   const file=$('file').files[0];$('file').value='';
-   if(!file)return;
-   $('choose').disabled=true;text('loginStatus','正在验证签名…');
+ const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');
+ async function derive(password,salt) {
+   if(!/^[a-f0-9]{32}$/.test(salt))throw Error('profile');
+   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+   const bytes=Uint8Array.from(salt.match(/../g),pair=>parseInt(pair,16));
+   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes,iterations:600000},key,256);
+   return hex(new Uint8Array(bits));
+ }
+ function reveal(visible) {
+   $('password').type=visible?'text':'password';
+   $('reveal').setAttribute('aria-pressed',String(visible));
+   $('reveal').setAttribute('aria-label',visible?'隐藏密码':'显示密码');
+   text('reveal',visible?'隐藏':'显示');
+ }
+ $('reveal').onclick=()=>reveal($('password').type==='password');
+ $('signin').onsubmit=async e=>{
+   e.preventDefault();
+   if($('submitLogin').disabled)return;
+   const username=$('username').value.trim(),password=$('password').value;
+   $('submitLogin').disabled=true;text('loginStatus','正在验证账号…');
    try{
-     if(file.size>512)throw Error('key');
-     const value=(await file.text()).trim();
-     if(!/^XMAS1\.[A-Za-z0-9+/=]+$/.test(value))throw Error('key');
-     const key=await crypto.subtle.importKey('pkcs8',Uint8Array.from(atob(value.slice(6)),c=>c.charCodeAt(0)),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
-     const {now:issued}=await send({action:'session'});
-     const nonce=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-     const challenge=new TextEncoder().encode(location.origin+'/admin\n'+issued+'\n'+nonce);
-     const proof=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,challenge);
-     const signature=btoa(String.fromCharCode(...new Uint8Array(proof)));
-     enter(await send({action:'login',issued,nonce,signature}));
+     const {salt}=await send({action:'session'});
+     const secret=await derive(password,salt);
+     const session=await send({action:'password',username,secret});
+     $('signin').reset();reveal(false);enter(session);
    }catch(err){
-     reset(['key','401'].includes(err.message)||err.name==='DataError'?'密钥不符，请选择站主登录文件。':'无法登录，请检查网络或更换浏览器后重试。');
-   }
+     text('loginStatus',err.message==='401'?'账号或密码不正确。':err.message==='429'?'尝试次数过多，请在 10 分钟后重试。':'暂时无法登录，请检查网络后重试。');
+     $('password').value='';reveal(false);$('password').focus();
+   }finally{$('submitLogin').disabled=false}
  };
+ $('editPassword').onclick=()=>{
+   $('changeForm').reset();
+   text('changeStatus','修改成功后，所有设备都需要重新登录。');
+   $('passwordBox').showModal();
+ };
+ $('cancelChange').onclick=()=>$('passwordBox').close();
+ $('passwordBox').onclose=()=>$('changeForm').reset();
+ $('passwordBox').oncancel=e=>{if($('savePassword').disabled)e.preventDefault()};
+ $('changeForm').onsubmit=async e=>{
+   e.preventDefault();
+   if($('savePassword').disabled)return;
+   const current=$('oldPassword').value,next=$('newPassword').value;
+   if(next!==$('againPassword').value)return text('changeStatus','两次输入的新密码不一致。');
+   if(current===next)return text('changeStatus','请使用与当前密码不同的新密码。');
+   $('savePassword').disabled=$('cancelChange').disabled=true;
+   text('changeStatus','正在保存…');
+   try{
+     const {salt,signedIn}=await send({action:'session'});
+     if(!signedIn)return reset('登录已过期，请重新登录。');
+     const newSalt=hex(crypto.getRandomValues(new Uint8Array(16)));
+     const secret=await derive(current,salt),newSecret=await derive(next,newSalt);
+     await send({action:'changePassword',secret,newSecret,newSalt});
+     reset('密码已修改，请使用新密码登录。');
+   }catch(err){
+     if(err.message==='401')return reset('请重新登录。');
+     text('changeStatus',err.message==='403'?'当前密码不正确。':err.message==='429'?'尝试次数过多，请在 10 分钟后重试。':'无法确认修改结果，请刷新后再试。');
+   }finally{$('savePassword').disabled=$('cancelChange').disabled=false}
+ };
+
  $('logout').onclick=async()=>{
    $('logout').disabled=true;
    try {await send({action:'logout'});reset('已安全退出。')}

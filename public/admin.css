@@ -7,7 +7,7 @@ button:hover{border-color:var(--pine);background:#f2f6f1}button:disabled{opacity
 h1{font:600 30px/1.35 Georgia,"Songti SC",serif;letter-spacing:.04em}
 h2{font-size:17px}a:hover{text-decoration:underline}
 #gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:22px;background:linear-gradient(#00122855,#01152599),url('/village.webp') center/cover}
-.login{max-width:405px;padding:40px 36px 28px;text-align:center;color:#fff9eb;background:linear-gradient(145deg,#102a38f5,#071727f7);border:1px solid #f6d99866;border-radius:26px;box-shadow:0 18px 88px #00101e80}
+.login{width:min(100%,405px);min-width:0;padding:32px 36px 26px;text-align:center;color:#fff9eb;background:linear-gradient(145deg,#102a38f5,#071727f7);border:1px solid #f6d99866;border-radius:26px;box-shadow:0 18px 88px #00101e80}
 .seal{width:68px;height:68px;margin:0 auto 22px;display:grid;place-items:center;border:1px solid #e7c88b80;background:#fcdb8e0a;border-radius:50%}
 svg{width:40px;height:44px;color:var(--gold)}
 .kicker{color:var(--gold);font:12px Georgia,serif;letter-spacing:.21em;text-transform:uppercase}
@@ -79,3 +79,31 @@ dialog .line{justify-content:flex-end}
  #breakdown{grid-template-columns:1fr}#breakdown section{padding:16px}
 }
 @media(max-width:370px){.mast svg,.title time{display:none}.mast .kicker{font-size:8px}.wrap{width:94%}}
+
+#signin label,#changeForm label{display:block;font-size:14px;text-align:left;margin:15px 0 6px}
+#signin input,#changeForm input{display:block;width:100%;font-size:16px;height:46px}
+#signin input{border:1px solid #dfebff47;color:#fff;background:#041224a3;caret-color:#f6d79d}
+#signin input:focus{outline:2px solid #ebcc90;outline-offset:0}
+#signin input::placeholder{color:#b0c3d4}
+.secretField{position:relative}
+#signin #password{padding-right:66px}
+#reveal{background:transparent;border:0;color:var(--gold);position:absolute;inset:2px 1px 2px auto}
+#savePassword{background:var(--pine);color:white}
+#changeStatus{min-height:24px}
+@media(max-width:490px){
+ .mast{display:grid;grid-template-columns:1fr auto auto;gap:6px;padding-block:12px}
+ .mast svg{display:none}
+ .mast a{grid-column:1;grid-row:2;margin:0 auto 0 0}
+ .mast button{grid-row:1/3}
+ #editPassword{grid-column:2}
+ #logout{grid-column:3}
+}
+@media(max-height:660px){
+ #gate{padding:14px}
+ .login{padding:21px 22px 15px}
+ .login h1{font-size:25px;margin:8px 0}
+ .seal{width:48px;height:48px;margin-bottom:14px}
+ .seal svg{width:30px;height:34px}
+ .login .primary{margin:20px 0 5px}
+ .login #loginStatus{margin-bottom:5px}
+}
