@@ -42,6 +42,11 @@ async function allow(db, ip, now) {
   ]);
   return result.meta.changes===1;
 }
+// The page or write and the unfiltered public count share one D1 transaction.
+async function withTotal(db,statement) {
+  const [result,count] = await db.batch([statement,db.prepare('SELECT COUNT(*) AS total FROM wishes')]);
+  return {result,total:count.results[0].total};
+}
 async function processRequest(request,db,url) {
   if (request.method==='GET') {
     const before = url.searchParams.get('before');
@@ -49,8 +54,8 @@ async function processRequest(request,db,url) {
     const q = before
       ? db.prepare('SELECT '+columns+' FROM wishes WHERE id<? ORDER BY id DESC LIMIT ?').bind(Number(before),pageSize+1)
       : db.prepare('SELECT '+columns+' FROM wishes ORDER BY id DESC LIMIT ?').bind(pageSize+1);
-    const {results} = await q.all();
-    return reply({wishes:results.slice(0,pageSize),more:results.length>pageSize});
+    const {result:{results},total} = await withTotal(db,q);
+    return reply({wishes:results.slice(0,pageSize),more:results.length>pageSize,total});
   }
   if (!['POST','DELETE'].includes(request.method)) return reply({error:'method'},405);
   if (request.headers.get('Origin')!==url.origin || url.hostname!=='christmas.zhangxiaxu.com') return reply({error:'origin'},403);
@@ -71,8 +76,9 @@ async function processRequest(request,db,url) {
   const proof=await digest('withdraw:'+body.token);
   if (request.method==='DELETE') {
     if (!Number.isSafeInteger(body.id)||body.id<1) return reply({error:'invalid'},400);
-    const result=await db.prepare('DELETE FROM wishes WHERE id=? AND proof=?').bind(body.id,proof).run();
-    return result.meta.changes===1 ? reply({withdrawn:true}) : reply({error:'missing'},404);
+    const statement=db.prepare('DELETE FROM wishes WHERE id=? AND proof=?').bind(body.id,proof);
+    const {result,total}=await withTotal(db,statement);
+    return result.meta.changes===1 ? reply({withdrawn:true,total}) : reply({error:'missing'},404);
   }
   if (body.action==='mine') {
     const wish=await db.prepare('SELECT '+columns+' FROM wishes WHERE proof=?').bind(proof).first();
@@ -87,9 +93,10 @@ async function processRequest(request,db,url) {
   if (current) return reply({wish:current,existing:true});
   const now=Math.floor(Date.now()/1000);
   if (!await allow(db,request.headers.get('CF-Connecting-IP')||'unknown',now)) return reply({error:'slow'},429);
-  const wish=await db.prepare('INSERT INTO wishes(name,message,created,proof) VALUES(?,?,?,?) RETURNING '+columns)
-    .bind(name,message,now,proof).first();
-  return reply({wish},201);
+  const insert=db.prepare('INSERT INTO wishes(name,message,created,proof) VALUES(?,?,?,?) RETURNING '+columns)
+    .bind(name,message,now,proof);
+  const {result,total}=await withTotal(db,insert);
+  return reply({wish:result.results[0],total},201);
 }
 export async function onRequest({request,env}) {
   const db=env.WISHES,url=new URL(request.url);

@@ -6,6 +6,7 @@ const i18n = (() => {
     privateTab: ["Private", "仅自己"],
     shareTab: ["Share", "公开挂上"],
     readTab: ["Read wishes", "读心愿"],
+    publicTotal: ["Total public wishes", "公开心愿总数"],
     publicIntro: ["What would you like to share?", "写一句想让大家看到的心愿"],
     signature: ["Nickname (optional)", "昵称（选填）"],
     anonymous: ["Anonymous", "匿名"],
@@ -100,6 +101,21 @@ const i18n = (() => {
   let chinese = false;
   try { chinese = localStorage.getItem(pref) === 'zh'; } catch {}
   const text = key => strings[key]?.[chinese ? 1 : 0] ?? key;
+  let wishTotal;
+  function setWishTotal(total) {
+    if (!Number.isSafeInteger(total) || total < 0) return;
+    wishTotal = total;
+    const number = total.toLocaleString(chinese ? 'zh-CN' : 'en-US');
+    const description = text('publicTotal') + ' ' + number;
+    document.querySelectorAll('.wish-total').forEach(badge => {
+      badge.textContent = number;
+      badge.hidden = false;
+      const button = badge.parentElement;
+      button.classList.toggle('long-total', total >= 1000);
+      button.title = description;
+      button.setAttribute('aria-label', text('readTab') + ', ' + description);
+    });
+  }
   const label = (el, key) => {
     el.dataset.label = key;
     el.setAttribute('aria-label', text(key));
@@ -114,6 +130,7 @@ const i18n = (() => {
     document.getElementById('world').setAttribute('aria-label', document.title);
     document.querySelectorAll('[data-text]').forEach(el => { el.textContent = text(el.dataset.text); });
     document.querySelectorAll('[data-label]').forEach(el => label(el, el.dataset.label));
+    setWishTotal(wishTotal);
     document.getElementById('card').alt = text('alt');
     const letter = document.getElementById('letter');
     letter.placeholder = text('letter');
@@ -134,5 +151,5 @@ const i18n = (() => {
     window.resize?.();
   });
   refresh();
-  return { text, label };
+  return { text, label, setWishTotal };
 })();

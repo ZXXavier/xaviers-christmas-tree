@@ -15,7 +15,7 @@
 <link rel="preload" as="script" href="player.js?v=branch1">
 <link rel="preload" as="image" href="village.webp" media="(aspect-ratio > 4/5)">
 <link rel="preload" as="image" href="portrait.webp" media="(max-aspect-ratio: 4/5)">
-<link rel="stylesheet" href="style.css?v=read2">
+<link rel="stylesheet" href="style.css?v=total1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23ffdc87' d='M15 0l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -25,7 +25,7 @@
   <canvas id="fx"></canvas>
   <div class="greeting-block">
     <h1 data-label="greeting" aria-label="Merry Christmas"><canvas id="greeting" width="810" height="470"></canvas></h1>
-    <button id="lettersButton" type="button" aria-haspopup="dialog" aria-controls="wishes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 6 12 14 21 6"/></svg><span data-text="readLetters">Read wishes</span></button>
+    <button id="lettersButton" type="button" aria-haspopup="dialog" aria-controls="wishes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 6 12 14 21 6"/></svg><span data-text="readLetters">Read wishes</span><span class="wish-total" hidden></span></button>
   </div>
   <div class="top-tools">
     <section id="music" data-label="music" aria-label="Christmas music on shuffle">
@@ -92,7 +92,7 @@
   <div id="wishModes" role="group" data-label="wishMode">
     <button id="privateMode" type="button" aria-pressed="true" data-text="privateTab">Private</button>
     <button id="shareMode" type="button" aria-pressed="false" data-text="shareTab">Share</button>
-    <button id="readMode" type="button" aria-pressed="false" data-text="readTab">Read wishes</button>
+    <button id="readMode" type="button" aria-pressed="false"><span data-text="readTab">Read wishes</span><span class="wish-total" hidden></span></button>
   </div>
   <section id="privatePane">
   <form id="wishForm">
@@ -145,13 +145,13 @@
   <div class="actions"><button id="retry"><span data-text="retake">Retake</span></button><a class="mainAction" id="download" download="Merry-Christmas.png"><span data-text="save">Save photo</span></a></div>
   <p class="caption" id="saveHint"><span data-text="saveTouch">You can also press and hold the photo to save it.</span></p>
 </dialog>
-<script src="locale.js?v=read2"></script>
+<script src="locale.js?v=total1"></script>
 <script src="player.js?v=branch1"></script>
 <script src="art.js?v=branch1"></script>
 <script src="card.js"></script>
 <script src="ornaments.js"></script>
 <script src="tree.js?v=branch1"></script>
 <script src="joy.js?v=wish1"></script>
-<script src="shared.js?v=read2"></script>
+<script src="shared.js?v=total1"></script>
 </body>
 </html>

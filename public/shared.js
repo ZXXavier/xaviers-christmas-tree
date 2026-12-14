@@ -8,6 +8,7 @@ window.sharedTree=(()=>{
  let letters=[],library=[],index=0,more=false,mine=null,active='private',busy=false,version=0,openedAt=-20;
  const positions=[];
  let latest=0,nextBatch=null,readingOlder=false;
+ let requestId=0,lastTotalId=0;
  const text=i18n.text;
  const storage=()=>{try{return localStorage.getItem(key)}catch{return null}};
  function ownerKey(){
@@ -23,6 +24,7 @@ window.sharedTree=(()=>{
   if(storage()===token)try{localStorage.removeItem(key)}catch{}
  }
  async function api(method='GET',body,before){
+  const id=++requestId;
   const url='/api/wishes'+(before?'?before='+before:'');
   const control=new AbortController(),timeout=setTimeout(()=>control.abort(),12000);
   try{
@@ -30,6 +32,11 @@ window.sharedTree=(()=>{
    if(body){init.headers={'Content-Type':'application/json'};init.body=JSON.stringify(body)}
    const response=await fetch(url,init),data=await response.json();
    if(!response.ok)throw Error(data.error||'offline');
+   // A delayed page must not undo a more recent publish or withdrawal.
+   if(id>lastTotalId&&Number.isSafeInteger(data.total)&&data.total>=0){
+    lastTotalId=id;
+    i18n.setWishTotal(data.total)
+   }
    return data
   }finally{clearTimeout(timeout)}
  }
@@ -40,7 +47,9 @@ window.sharedTree=(()=>{
   say(['invalid','slow','storage','filtered','missing'].includes(err.message)?err.message:'offline')
  }
  async function refresh(rotate=false){
-  if(document.hidden||wishes.open||busy||world.inert)return;
+  if(document.hidden||busy||world.inert)return;
+  // Keep the dialog count current without changing its page or interrupting a read.
+  if(wishes.open){try{await api()}catch{}return}
   const v=++version;
   try{
    const first=await api();
