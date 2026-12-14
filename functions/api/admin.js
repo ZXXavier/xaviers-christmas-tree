@@ -1,5 +1,5 @@
 import {endpoint,json,site,week,prune} from '../../lib/records.js';
-import {publicKey} from '../../lib/owner.js';
+import {publicKey,installAccount,readAccount,passwordLogin} from '../../lib/owner.js';
 
 const cookieName='__Host-tree-owner', lifetime=3600, pageSize=20;
 const bytes=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
@@ -28,6 +28,19 @@ async function login({db,data,now}) {
       .bind(await digest(token),nonce,expires)
   ]);
   if (result.meta.changes!==1) return signedOut(now);
+  return json({signedIn:true,expires,now},200,cookie(token,lifetime));
+}
+
+async function issue({db,now},account) {
+  const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+  const nonce=hex(crypto.getRandomValues(new Uint8Array(32)));
+  const expires=now+lifetime;
+  const [,result]=await db.batch([
+    db.prepare('DELETE FROM owner_sessions WHERE expires<=?').bind(now),
+    db.prepare('INSERT INTO owner_sessions(digest,nonce,expires) SELECT ?,?,? FROM owner_account WHERE id=1 AND verifier=?')
+      .bind(await digest(token),nonce,expires,account.verifier)
+  ]);
+  if(result.meta.changes!==1)return signedOut(now);
   return json({signedIn:true,expires,now},200,cookie(token,lifetime));
 }
 
@@ -65,12 +78,14 @@ async function list({db,now,data}) {
 async function admin(ctx) {
   const {db,data,request,now}=ctx;
   if (data.action==='login') return login(ctx);
+  if (data.action==='password') return passwordLogin(ctx,account=>issue(ctx,account));
   const token=/(?:^|;\s*)__Host-tree-owner=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get('Cookie')||'')?.[1];
   const proof=token?await digest(token):null;
   const session=proof && await db.prepare('SELECT expires FROM owner_sessions WHERE digest=? AND expires>? AND revoked=0')
     .bind(proof,now).first();
-  if (data.action==='session') return json({signedIn:!!session,expires:session?.expires,now});
+  if (data.action==='session') return json({signedIn:!!session,expires:session?.expires,now,salt:(await readAccount(db))?.salt||null});
   if (!session) return signedOut(now);
+  if (data.action==='installAccount') return installAccount(ctx);
   if (data.action==='logout') {
     // Keep the nonce until expiry so the login signature cannot be replayed.
     await db.prepare('UPDATE owner_sessions SET revoked=1 WHERE digest=?').bind(proof).run();
