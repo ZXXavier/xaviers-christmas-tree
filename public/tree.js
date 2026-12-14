@@ -128,8 +128,8 @@ function backdrop(){
  bg.save();bg.translate(X,Y);bg.scale(S*slim,S);
  halo(bg,0,-460,702,['#ffc98128','#7dcafe1f','#399eff00']);
  bg.scale(1,.15);
- halo(bg,0,0,756,['#ffd89bd0','#ffbb7769','#ff973f00']);
- halo(bg,0,6,537,['#110e1fff','#191838c9','#0d183800']);
+ halo(bg,0,0,696,['#9daaca61','#ffc98c2c','#ffac6300']);
+ halo(bg,0,-72,468,['#1e294ba9','#25356282','#11234900']);
  bg.restore()
 }
 function resize(){
@@ -263,7 +263,7 @@ function drawScene(force=false){
  illuminate(X,topY,525*m,c.amber,.38);
  illuminate(X,topY,507*m,c.lemon,.58,507*m,t*.047,rays);
  for(let j=0;j<7;j++)render.draw(soft,X,pivot-(128+j*123)*m,(900-j*107)*mx,413*m,0,.94,[.015,.1,.085]);
- render.draw(soft,X,pivot,372*mx,71*m,0,1,black);
+ render.draw(soft,X,pivot,372*mx,71*m,0,.63,black);
  render.draw(trunk,X,pivot-79*m,128*mx,166*m);
  for(const o of grove){
   if(render.software&&o.inside)continue;

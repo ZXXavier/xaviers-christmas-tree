@@ -12,45 +12,101 @@ let snowAlpha=1,trailTime=0,lastTime=0,freeze=-10;
 function stamp(img,x,y,w,alpha=1){
  f.globalAlpha=clamp(alpha);f.drawImage(img,x-w*.5,y-w*.5,w,w)
 }
-// Presents sit on the ground in front of the rotating branches. The mask keeps
-// empty space between ribbons and lanterns available for tree interactions.
-const presents=new Image();
+// The parcels share one transparent texture, but stand at different distances
+// on the snow. Project their feet with the same camera as the tree.
+const presents=new Image(),parcels=[
+ {src:0,span:772,x:-166,z:207,width:246,foot:651,
+  contour:[[43,517],[118,565],[231,658],[314,650],[512,609],[548,570],[703,519]]},
+ {src:1416,span:756,x:176,z:340,width:229,foot:644,lantern:true,
+  contour:[[50,537],[185,591],[266,651],[467,618],[549,600],[656,595],[710,559]]},
+ {src:776,span:636,x:-48,z:571,width:161,foot:639,
+  contour:[[53,536],[203,645],[253,634],[367,603],[396,633],[409,586],[585,537]]}
+];
+// Powder is pushed up around each footprint. Generate the uneven rim just
+// once, then project it together with the corresponding parcel.
+function snowRim(p){
+ const tile=document.createElement('canvas'),w=tile.width=p.span+160,h=tile.height=315;
+ const ctx=tile.getContext('2d'),pixels=ctx.createImageData(w,h),r=seed(641+p.src);
+ const pts=p.contour;
+ let segment=1;
+ for(let i=0;i<w;i++){
+  const x=i-80;
+  while(segment<pts.length-1&&x>pts[segment][0])segment++;
+  const [x0,y0]=pts[segment-1],[x1,y1]=pts[segment];
+  const rim=y0+(y1-y0)*clamp((x-x0)/(x1-x0))-29+7*sin(i*.039)+3*cos(i*.12)+7*r();
+  const ends=clamp((x+58)/122)*clamp((p.span-x+39)/121);
+  const warmth=p.lantern?clamp(1-abs(x-558)/365):.06+.06*cos(i/50);
+  const falloff=99+31*sin(i*.021)+19*cos(i*.015);
+  for(let j=0;j<h;j++){
+   const d=j+442-rim,alpha=ends*clamp((d+4)/9)*clamp(1-max(0,d-20)/falloff);
+   if(alpha<=0)continue;
+   const shade=clamp(d/22)*clamp(1-abs(d-19)/42)*(.65+.33*sin(i*.023));
+   const grain=(r()-.5)*42+6*sin(x*.19+d*.27)+3*cos(x*.08-j*.45);
+   const light=grain+shade*27+clamp(d/35)*11;
+   const k=4*(j*w+i);
+   pixels.data[k]=43+light+131*warmth;
+   pixels.data[k+1]=60+light+74*warmth;
+   pixels.data[k+2]=97+light+11*warmth;
+   pixels.data[k+3]=255*alpha
+  }
+ }
+ ctx.putImageData(pixels,0,0);return tile
+}
 let giftMask=null;
 presents.onload=()=>{
- const mask=document.createElement('canvas');mask.width=240;mask.height=80;
- const ctx=mask.getContext('2d');ctx.drawImage(presents,0,0,240,80);
- giftMask=ctx.getImageData(0,0,240,80).data
+ for(const p of parcels)p.rim=snowRim(p);
+ const mask=document.createElement('canvas');mask.width=543;mask.height=181;
+ const ctx=mask.getContext('2d');ctx.drawImage(presents,0,0,543,181);
+ giftMask=ctx.getImageData(0,0,543,181).data
 };
-presents.src='gifts.webp';
-function giftBounds(){
- const w=scale*698*(.45+.55*slim),h=w/3;
- return {x:X-w/2,y:ground()+scale*55-h,w,h}
+presents.src='gifts.webp?v=powder1';
+function giftBounds(p){
+ const q=4400/(4400-p.z),s=scale*q;
+ const w=s*p.width*(.26+.74*slim),h=724*w/p.span;
+ const foot=ground()+scale*((243+lean)*(q-1)-5);
+ return {x:X+p.x*slim*s-w*.5,y:foot-h*p.foot/724,w,h}
 }
 function giftAt(x,y){
  if(!giftMask)return false;
- const b=giftBounds(),u=floor(240*(x-b.x)/b.w),v=floor(80*(y-b.y)/b.h);
- return u>=0&&v>=0&&u<240&&v<80&&giftMask[(v*240+u)*4+3]>75
+ for(const p of parcels){
+  const b=giftBounds(p),u=(x-b.x)/b.w,v=(y-b.y)/b.h;
+  if(u<0||u>=1||v<0||v>=1)continue;
+  const px=floor((p.src+u*p.span)/4),py=floor(v*181);
+  if(giftMask[(py*543+px)*4+3]>95)return true
+ }
+ return false
+}
+function pool(x,y,rx,ry,colors){
+ f.save();f.translate(x,y);f.scale(1,ry/rx);halo(f,0,0,rx,colors);f.restore()
 }
 function paintGifts(q){
- if(!presents.complete||!presents.naturalWidth)return;
- const {x,y,w,h}=giftBounds();
- if(y>H)return;
- f.save();f.translate(x,y);f.scale(w/900,w/900);
- f.globalCompositeOperation='source-over';f.globalAlpha=1;
- f.save();f.translate(450,258);f.scale(1,.125);
- halo(f,0,0,522,['#110c1cff','#180b1aed','#0a0b2100']);
- for(const side of [-1,1])halo(f,side*364,0,150,['#180d1cfa','#07081d00']);
- f.restore();
- for(const cx of [53,849]){
-  f.save();f.translate(cx,266);f.scale(1,.32);
-  halo(f,0,0,206,['#fff4c5d9','#ffbc6878','#ffb55a00']);
-  f.restore();
- }
- f.drawImage(presents,0,0,900,300);
- f.globalCompositeOperation='lighter';
- for(const cx of [53,849]){
-  f.globalAlpha=.77+.09*sin(q*6+cx)+.04*sin(q*15);
-  halo(f,cx,205,88,['#ffca8cba','#ff9e2c55','#ff8b1700'])
+ if(!giftMask)return;
+ f.save();f.globalCompositeOperation='source-over';f.globalAlpha=1;
+ const flame=.92+.05*sin(q*5.2)+.03*sin(q*13.1);
+ for(const p of parcels){
+  const {x,y,w,h}=giftBounds(p);
+  if(y>H)continue;
+  f.save();f.translate(x,y);f.scale(w/p.span,h/724);
+  const mid=p.span*.5;
+  // Blue ambient occlusion on snow, and a narrower contact shadow at each base.
+  pool(mid-85,601,mid*1.52,149,['#1c2f54b2','#25355f6e','#25385d00']);
+  pool(mid-32,594,mid*1.19,119,['#131838c2','#1d2a4b8c','#2e3b5900']);
+  if(p.lantern){
+   f.globalAlpha=flame;
+   pool(585,578,486,194,['#ffd298e8','#ffad5961','#ffb36700']);
+   pool(563,560,152,49,['#341b11ec','#3b2116b3','#21132500']);
+   f.globalAlpha=1
+  }
+  f.drawImage(presents,p.src,0,p.span,724,0,0,p.span,724);
+  f.drawImage(p.rim,-80,442);
+  f.globalCompositeOperation='lighter';
+  // Warm light from the lowest strand grazing the paper and fabric.
+  halo(f,mid,350,348,['#ffbc650a','#ff943905','#ff6a0600']);
+  if(p.lantern){
+   f.globalAlpha=flame;
+   halo(f,559,419,188,['#ffb765ab','#ff91232c','#ff9b3100'])
+  }
+  f.restore()
  }
  f.restore()
 }
