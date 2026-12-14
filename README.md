@@ -6,7 +6,7 @@ Drag to rotate, pinch to zoom, and tap the star for fireworks. Explore four colo
 
 ## Music
 
-The player shuffles three tracks with no consecutive repeats between rounds. Playback is requested on load. If the browser blocks sound, tap the page or the play button to start. The player uses AAC files from `public/music/` and loads one track at a time. Edit the track list in `public/player.js` to change the selection.
+The player shuffles three tracks with no consecutive repeats between rounds. Playback starts on page load where the browser permits audio. If autoplay is blocked, the player stays paused until a playback control is used. Interacting with the tree does not start the music. The player uses AAC files from `public/music/` and loads one track at a time. Edit the track list in `public/player.js` to change the selection.
 
 ## Development
 

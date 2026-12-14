@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+  const $ = id => document.getElementById(id);
   const songs = [
     {file: 'last-christmas', title: 'Last Christmas', artist: 'Taylor Swift', label: '#9f293b'},
     {file: 'all-i-want', title: 'All I Want for Christmas Is You', artist: 'Mariah Carey', label: '#176650'},
@@ -7,9 +8,8 @@
   ];
   const player = $('music'), media = $('recording'), play = $('play');
   const title = $('trackTitle'), slider = $('position');
-  let queue = [], cursor = -1, attempt = 0, needsTap = false;
+  let queue = [], cursor = -1, attempt = 0;
   const failed = new Set();
-  const tapHint = '轻触页面，播放圣诞音乐';
 
   // Randomize complete rounds. Never start a round with the last track of the previous one.
   function round(last) {
@@ -88,38 +88,32 @@
     failed.add(queue[cursor]);
     if (failed.size === songs.length) {
       attempt++;
-      needsTap = false;
       reflect();
-      notice('音乐加载失败，轻点播放重试');
+      window.notice?.('音乐加载失败');
       return;
     }
     move(1);
   }
   async function start() {
     const id = ++attempt;
-    if (needsTap && $('note').textContent === tapHint) {
-      $('note').classList.remove('show');
-      if (!cue && $('colors').hidden) $('hint').classList.remove('hidden');
-    }
-    needsTap = false;
     try {
       await media.play();
     } catch (err) {
       if (id !== attempt) return;
       if (err.name === 'NotAllowedError') {
-        needsTap = true;
-        notice(tapHint);
+        // The browser disallowed sound. Leave playback to the player controls.
+        media.autoplay = false;
       } else if (media.error) {
         skipFailed();
       } else if (err.name !== 'AbortError') {
-        notice('轻点播放，重试音乐');
+        window.notice?.('音乐暂时无法播放');
       }
       reflect();
     }
   }
   function pause() {
     ++attempt;
-    needsTap = false;
+    media.autoplay = false;
     media.pause();
     reflect();
   }
@@ -130,38 +124,29 @@
     } else start();
   }
   function change(step) {
-    closePalette();
+    window.closePalette?.();
     failed.clear();
     move(step);
   }
   $('previous').onclick = () => change(-1);
   $('next').onclick = () => change(1);
   play.onclick = () => {
-    closePalette();
+    window.closePalette?.();
     if (media.paused || media.error) resume();
     else pause();
   };
   slider.oninput = () => {
     media.currentTime = Number(slider.value);
-    if (needsTap) start();
     position();
   };
   for (const event of ['timeupdate', 'durationchange', 'loadedmetadata']) {
     media.addEventListener(event, position);
   }
   for (const event of ['play', 'pause', 'playing']) media.addEventListener(event, reflect);
-  media.addEventListener('playing', () => { failed.clear(); needsTap = false; });
+  media.addEventListener('playing', () => failed.clear());
   media.addEventListener('ended', () => move(1));
   media.addEventListener('error', skipFailed);
 
-  // Retry only a blocked autoplay attempt, never a deliberate pause.
-  function unlock(event) {
-    if (!needsTap || event.target.closest('#music button, #music input')) return;
-    if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
-    if (event.type === 'pointerup' && event.button !== 0) return;
-    start();
-  }
-  for (const event of ['pointerup', 'click', 'keydown']) document.addEventListener(event, unlock, true);
   if ('mediaSession' in navigator) {
     for (const [action, fn] of Object.entries({
       play: resume, pause, nexttrack: () => change(1), previoustrack: () => change(-1)
