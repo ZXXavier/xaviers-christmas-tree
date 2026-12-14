@@ -4,6 +4,10 @@
 
 Drag to rotate, pinch to zoom, and tap the star for fireworks. Explore four colour palettes, open a gift, make a wish, or save a snapshot. Wishes stay in the current browser.
 
+## Music
+
+The player shuffles three tracks with no consecutive repeats between rounds. Playback is requested on load. If the browser blocks sound, tap the page or the play button to start. The player uses AAC files from `public/music/` and loads one track at a time. Edit the track list in `public/player.js` to change the selection.
+
 ## Development
 
 Run `python3 -m http.server 8000 --directory public` from the repository root and open <http://localhost:8000>. The site is static and has no build dependencies.

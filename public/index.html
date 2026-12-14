@@ -13,7 +13,7 @@
 <meta name="twitter:title" content="Xavier's Christmas tree">
 <link rel="canonical" href="https://christmas.zhangxiaxu.com/">
 <link rel="preload" as="image" href="winter.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=music1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath fill='%23ffdc87' d='M15 0l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1z'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -22,10 +22,31 @@
   <canvas id="scene" tabindex="0" aria-label="互动圣诞树。拖动或按左右键旋转，双指、滚轮或加减键缩放，轻触树枝点亮灯光，轻触树顶星星让星光绽放。"></canvas>
   <canvas id="fx"></canvas>
   <h1 aria-label="Merry Christmas"><canvas id="greeting" width="810" height="470"></canvas></h1>
-  <div class="utilities" role="group" aria-label="场景设置">
-    <button id="music" aria-label="播放圣诞音乐" title="播放圣诞音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2.6V16M9 9.5l11-2.6"/><ellipse cx="6.1" cy="18.7" rx="2.9" ry="2.2" transform="rotate(-18 6 19)"/><ellipse cx="17" cy="16.4" rx="2.9" ry="2.2" transform="rotate(-18 17 16)"/></svg></button>
-    <button id="snow" aria-pressed="true" title="关闭飘雪" aria-label="关闭飘雪"><svg viewBox="0 0 24 24"><g id="arm"><path d="M12 1v22M9.4 3.5 12 6l2.6-2.5M9.4 20.5 12 18l2.6 2.5"/></g><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(-60 12 12)"/></svg></button>
-    <button id="full" title="全屏欣赏" aria-label="全屏欣赏"><svg viewBox="0 0 24 24"><path d="M8.5 4H4v4.5M15.5 4H20v4.5M8.5 20H4v-4.5M15.5 20H20v-4.5"/></svg></button>
+  <div class="top-tools">
+    <section id="music" aria-label="圣诞音乐 · 随机播放">
+      <audio id="recording" preload="metadata"></audio>
+      <div class="vinyl" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M16 5Q17 15 27 16Q17 17 16 27Q15 17 5 16Q15 15 16 5Z"/><circle cx="16" cy="16" r="1.6"/></svg>
+      </div>
+      <div class="track">
+        <div class="song" aria-live="polite" aria-atomic="true">
+          <div class="title-window"><span id="trackTitle"></span></div>
+          <div class="byline"><span id="artist"></span><span id="elapsed" aria-hidden="true">0:00</span></div>
+        </div>
+        <input type="range" id="position" min="0" max="1" step="0.1" value="0" aria-label="歌曲进度" disabled>
+      </div>
+      <div class="transport">
+        <button id="previous" title="上一首" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5.6 9 12l10 6.4Z"/></svg></button>
+        <button id="play" title="播放音乐" aria-label="播放音乐">
+          <svg viewBox="0 0 24 24"><path class="play-mark" d="M7 4.7Q7 3.7 8 4.2L20 11.3Q21 12 20 12.7L8 19.8Q7 20.3 7 19.3Z"/><path class="pause-mark" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <button id="next" title="下一首" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5.6 15 12 5 18.4Z"/></svg></button>
+      </div>
+    </section>
+    <div class="utilities" role="group" aria-label="场景设置">
+      <button id="snow" aria-pressed="true" title="关闭飘雪" aria-label="关闭飘雪"><svg viewBox="0 0 24 24"><g id="arm"><path d="M12 1v22M9.4 3.5 12 6l2.6-2.5M9.4 20.5 12 18l2.6 2.5"/></g><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(-60 12 12)"/></svg></button>
+      <button id="full" title="全屏欣赏" aria-label="全屏欣赏"><svg viewBox="0 0 24 24"><path d="M8.5 4H4v4.5M15.5 4H20v4.5M8.5 20H4v-4.5M15.5 20H20v-4.5"/></svg></button>
+    </div>
   </div>
   <p class="hint" id="hint"><span>拖动旋转</span><i></i><span id="scaleHint">滚轮缩放</span><i></i><span>轻触点亮</span></p>
   <nav aria-label="圣诞树互动">
@@ -60,7 +81,8 @@
   <p class="caption" id="saveHint">也可以长按照片保存到相册</p>
 </dialog>
 <script src="art.js"></script>
-<script src="tree.js"></script>
-<script src="joy.js"></script>
+<script src="tree.js?v=music1"></script>
+<script src="joy.js?v=music1"></script>
+<script src="player.js"></script>
 </body>
 </html>

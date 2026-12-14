@@ -138,7 +138,11 @@ function resize(){
  X=W*.5;const navTop=document.querySelector('nav').getBoundingClientRect().top;
  Y=min(H*.821,navTop-(H>680?55:H>485?24:17));
  slim=clamp(.51+W/H*.61,.754,1);
- S=min((Y-(W/H<.76?.195:.112)*H)/1090,W*.937/(962*slim));scale=S*zoom;topY=Y-1090*scale;
+ // Keep the star clear of the compact player even on short, square screens.
+ const player=$('music').getBoundingClientRect();
+ const clearance=player.left<X+H*.067 ? player.bottom+H*.052+6 : 0;
+ const crown=max((W/H<.76?.195:.112)*H,clearance);
+ S=min((Y-crown)/1090,W*.937/(962*slim));scale=S*zoom;topY=Y-1090*scale;
  f.setTransform(D,0,0,D,0,0);backdrop()
 }
 resize();window.addEventListener('resize',resize);

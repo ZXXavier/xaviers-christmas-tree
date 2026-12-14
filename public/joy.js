@@ -180,62 +180,24 @@ $('full').onclick=async()=>{
  if(focusMode){if(document.fullscreenElement)await document.exitFullscreen();else fullState(false);return}
  try{await document.documentElement.requestFullscreen()}catch{fullState(true)}
 };
-// A music box arrangement of a traditional carol, voiced with bell partials.
-let audio,mix,playing=false,scheduler,nextBeat=0,beat=0;
-const tune=[
- [67,2],[72,2],[72,1],[74,1],[72,1],[71,1],[69,2],[69,2],[69,2],
- [74,2],[74,1],[76,1],[74,1],[72,1],[71,2],[67,2],[67,2],
- [76,2],[76,1],[77,1],[76,1],[74,1],[72,2],[69,2],[67,1],[67,1],
- [69,2],[74,2],[71,2],[72,4],[67,2],[72,2],[72,2],[72,2],[71,4],[71,2],
- [72,2],[71,2],[69,2],[67,4],[74,2],[76,2],[74,1],[74,1],[72,1],[72,1],
- [79,2],[67,2],[67,1],[67,1],[69,2],[74,2],[71,2],[72,8]
-];
-const chord=[48,53,50,55,52,53,55,48,48,55,53,55,48,53,55,48];
-function bell(n,when,level=.062,decay=1.5){
- const hz=440*pow(2,(n-69)/12);
- for(const [p,a,h] of [[1,1,1],[2.003,.29,.71],[3.01,.09,.41],[5.09,.045,.26]]){
-  const o=audio.createOscillator(),g=audio.createGain();
-  o.frequency.value=hz*p;const len=decay*h;
-  g.gain.setValueAtTime(.00001,when);g.gain.exponentialRampToValueAtTime(level*a,when+.012);g.gain.exponentialRampToValueAtTime(.00001,when+len);
-  o.connect(g);g.connect(mix);o.start(when);o.stop(when+len+.03)
- }
-}
+// Keep the short interaction chimes subtle, independent of the song queue.
+let chimes;
 function bells(notes,spacing){
- if(!playing)return;
- notes.forEach((n,i)=>bell(n,audio.currentTime+.01+i*spacing,.044,1.62))
+ if($('recording').paused || !navigator.userActivation?.isActive)return;
+ try{
+  if(!chimes)chimes=new AudioContext();
+  if(chimes.state==='suspended')chimes.resume().catch(()=>{});
+  notes.forEach((n,i)=>{
+   const when=chimes.currentTime+i*spacing, o=chimes.createOscillator(), g=chimes.createGain();
+   o.frequency.value=440*pow(2,(n-69)/12);
+   g.gain.setValueAtTime(.00001,when);
+   g.gain.exponentialRampToValueAtTime(.012,when+.01);
+   g.gain.exponentialRampToValueAtTime(.00001,when+1.1);
+   o.connect(g);g.connect(chimes.destination);o.start(when);o.stop(when+1.11)
+  })
+ }catch{} // Playback also works on devices without Web Audio.
 }
-let units=0;
-function schedule(){
- while(playing&&nextBeat<audio.currentTime+.36){
-  const [n,d]=tune[beat],unit=.261;
-  bell(n,nextBeat,.058,1.91);bell(n+12,nextBeat+.012,.011,1.08);
-  for(let i=0;i<d;i++){
-   const pos=units+i-2,mod=pos%6,bass=chord[floor(pos/6)%16];
-   if(pos>=0&&mod%2===0)bell(bass+[0,0,7,0,12,0][mod],nextBeat+unit*i,.035,2.24)
-  }
-  nextBeat+=d*unit;units+=d;
-  if(++beat===tune.length){beat=units=0;nextBeat+=.88}
- }
-}
-$('music').onclick=async()=>{
- closePalette();
- if(playing){playing=false;clearInterval(scheduler);mix.gain.setTargetAtTime(.00001,audio.currentTime,.055);setTimeout(()=>{if(!playing)audio.suspend()},330)}
- else{
-  try{
-   if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();mix=audio.createGain();mix.connect(audio.destination)}
-   await audio.resume();mix.gain.cancelScheduledValues(audio.currentTime);mix.gain.setValueAtTime(.76,audio.currentTime);
-   playing=true;nextBeat=audio.currentTime+.08;beat=units=0;schedule();scheduler=setInterval(schedule,170)
-  }catch{notice('浏览器暂时无法播放音乐');return}
- }
- toggleBtn('music',playing,playing?'暂停圣诞音乐':'播放圣诞音乐');$('music').classList.toggle('playing',playing)
-};
-document.addEventListener('visibilitychange',()=>{
- lastTime=0;
- if(playing){
-  if(document.hidden){audio.suspend();clearInterval(scheduler)}
-  else{audio.resume();nextBeat=audio.currentTime+.09;scheduler=setInterval(schedule,170)}
- }
-});
+document.addEventListener('visibilitychange',()=>{lastTime=0});
 // Wishes never leave the browser.
 const wishes=$('wishes'),letter=$('letter'),wishKey='noel.lumiere.mywish.v1';
 try{wishText=localStorage.getItem(wishKey)||''}catch{$('privacy').textContent='本次心愿仅在页面打开期间可见'}
