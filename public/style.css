@@ -379,3 +379,14 @@ html:lang(en) #message{font-family:Georgia,serif}
  #wishModes button{padding:3px 4px;font-size:12px}
 }
 @media(max-height:680px){#wishModes{margin-bottom:10px}#publicLetter{height:84px}}
+
+#visitInfo{position:fixed;z-index:3;bottom:max(8px,env(safe-area-inset-bottom));right:max(2vw,env(safe-area-inset-right));font-size:12px;gap:5px;letter-spacing:.02em;padding:5px 10px;border-radius:20px;color:#f1f4ff;background:#0315319c;text-shadow:0 1px 4px #000}
+#visitInfo svg{width:14px;height:14px;color:var(--gold)}
+#world.immersed ~ #visitInfo{display:none}
+#visitPrivacy p{text-align:left;font-size:14px;line-height:1.65;color:#e0e7f5;margin:14px 0}
+#visitPrivacy #visitState{color:#ffe2af;font-size:13px}
+@media(max-width:920px){
+ :root{--bottom:max(3.8dvh,calc(env(safe-area-inset-bottom) + 26px))}
+ #visitInfo{right:auto;left:50%;transform:translateX(-50%);bottom:env(safe-area-inset-bottom);font-size:11px;padding:3px 10px;white-space:nowrap;min-height:23px}
+ #visitInfo svg{height:12px;width:12px}
+}

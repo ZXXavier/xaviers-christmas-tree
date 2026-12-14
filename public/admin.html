@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin">
+<meta name="theme-color" content="#102c28">
+<title>圣诞树管理 · Xavier Zhang</title>
+<link rel="stylesheet" href="/admin.css?v=1">
+<script src="/admin.js?v=1" defer></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><symbol viewBox="0 0 48 52" id="pine"><path d="M24 3v10m-5-5h10M24 15 11 29h6L6 41h36L31 29h6L24 15Zm0 26v8m-7 0h14" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.1" stroke-linecap="round"/><circle cx="24" cy="8" r="2.6" fill="currentColor"/></symbol></svg>
+<main id="gate">
+  <section class="login">
+    <div class="seal"><svg aria-hidden="true"><use href="#pine"/></svg></div>
+    <div class="kicker">Xavier’s Christmas Tree</div>
+    <h1>圣诞树管理</h1>
+    <p>选择你的专属登录文件。密钥只在本机使用，不会上传。</p>
+    <button id="choose" class="primary" disabled>选择密钥文件登录</button>
+    <input id="file" type="file" accept=".txt,text/plain" hidden>
+    <p role="status" id="loginStatus">正在检查登录状态…</p>
+    <a href="/">返回圣诞树 ↗</a>
+  </section>
+</main>
+<main id="desk" hidden>
+  <header><div class="wrap mast"><svg aria-hidden="true"><use href="#pine"/></svg><div><strong>圣诞树管理</strong><div class="kicker">Xavier Zhang</div></div>
+    <a href="/" target="_blank" rel="noreferrer">查看网站 ↗</a><button id="logout">退出登录</button></div></header>
+  <div class="wrap">
+    <div class="line title"><h1>访问概览</h1><div class="line"><time id="stamp"></time><button id="refresh">刷新</button></div></div>
+    <section id="cards" aria-label="访问统计">
+      <div><span>今日访问次数</span><strong id="hits">—</strong></div>
+      <div><span>今日独立 IP</span><strong id="ips">—</strong></div>
+      <div><span>累计访问次数</span><strong id="lifetime">—</strong></div>
+      <div><span>公开心愿</span><strong id="wishes">—</strong></div>
+    </section>
+    <p class="caption">时间按本设备时区显示。累计访问从启用统计开始，独立 IP 仅作访客数参考。</p>
+    <section class="panel">
+      <div class="tabs">
+        <button data-tab="visits" aria-pressed="true">访问记录</button>
+        <button data-tab="wishes" aria-pressed="false">公开心愿</button>
+      </div>
+      <div class="tools">
+        <p id="description"></p>
+        <form id="filter" role="search">
+          <input type="search" maxlength="100" id="query" autocomplete="off" placeholder="搜索 IP、城市或地区" aria-label="筛选记录">
+          <button>搜索</button>
+        </form>
+      </div>
+      <p id="notice" role="status" hidden></p>
+      <div id="records"></div>
+      <footer class="line"><span id="pageInfo"></span><div class="line"><button id="prev">上一页</button><button id="next">下一页</button></div></footer>
+    </section>
+    <div id="breakdown">
+      <section class="panel"><h2>常见城市 <small>近 7 天 · 访问次数</small></h2><div id="places"></div></section>
+      <section class="panel"><h2>设备分布 <small>近 7 天 · 访问次数</small></h2><div id="devices"></div></section>
+    </div>
+    <p class="caption">城市由 Cloudflare 根据 IP 估算。代理、移动网络和共用网络可能影响准确性。访问记录不关联心愿。</p>
+  </div>
+</main>
+<dialog id="confirm" aria-labelledby="removeTitle">
+  <h2 id="removeTitle">删除这条公开心愿？</h2>
+  <p id="excerpt"></p>
+  <p>删除后，所有访客都将看不到这条心愿。此操作无法在后台撤销。</p>
+  <div class="line"><button id="cancel" autofocus>取消</button><button id="remove">确认删除</button></div>
+</dialog>
+</body></html>

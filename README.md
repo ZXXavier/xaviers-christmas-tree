@@ -14,6 +14,14 @@ The Pages Function at `/api/wishes` uses a production D1 binding called `WISHES`
 
 The service limits publication per network address to one submission every 30 seconds and five per ten-minute window. It checks size, basic contact and link patterns, and a hidden form field. Rate counters use a keyed digest and are pruned on later submissions. Public listings return only ID, nickname and message. Only a hash of the browser's withdrawal key is stored in D1. To moderate a post, the owner can use Cloudflare D1 Studio to locate its ID in the wishes table and remove that row.
 
+## Site management
+
+Open `/admin` on the production hostname. Sign-in requires the owner's P-256 file. The browser signs a fresh, short-lived challenge locally. Only the public verification key belongs in `lib/owner.js`. Keep the signing file out of the repository. Replace the verification key and redeploy to revoke the old file and its sessions. Sessions expire in one hour. Signing out revokes the current session.
+
+The private dashboard lists recent visits separately from public wishes. An owner can search and delete public wishes after confirmation. No visitor address is stored in the wishes table. A visible page load sends one first-party visit request unless local preferences, Do Not Track or Global Privacy Control disable it. No full URLs or device identifiers are stored. The visit endpoint ignores common bots and accepts at most 30 visits per IP per minute.
+
+IP and approximate location are provided by Cloudflare. The last seven days of visit details are available. Older rows are removed on the next logged visit or dashboard query. Only an aggregate count is kept across the full period. Device-local midnight defines the dashboard's daily totals.
+
 ## Scene and language
 
 The card and tree open in English. Select 中文 to switch to Simplified Chinese or EN to switch back. The page remembers the choice in this browser. Interface text lives in `public/locale.js`.

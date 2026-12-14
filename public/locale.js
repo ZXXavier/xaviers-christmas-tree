@@ -2,6 +2,15 @@
 // English is the default on first visit, regardless of the device locale.
 const i18n = (() => {
   const strings = {
+    visitLink: ["Privacy · IP & city", "隐私 · IP 与城市"],
+    visitTitle: ["Visitor privacy", "访问隐私"],
+    visitData: ["For traffic statistics, the site owner can see your IP address, approximate city and region, device type, time and entry page for 7 days. Cloudflare estimates your city from your network. No GPS is used.", "站主为统计访问量，可查看近 7 天的 IP 地址、估算城市和地区、设备类型、时间及入口页面。城市由 Cloudflare 根据网络估算，不使用 GPS。"],
+    visitDetails: ["Details are cleared on the next visit or dashboard update after 7 days. An overall visit count remains. Visits are stored separately from wishes. Posting still uses a hashed network identifier to limit spam.", "明细满 7 天后会在下一次访问或后台更新时清理，保留累计次数。访问记录与心愿分开存放。公开许愿时仍会使用网络地址的哈希值防刷。"],
+    visitOn: ["Visit logging is on. Changes apply to future visits in this browser.", "访问统计已开启。更改对本浏览器之后的访问生效。"],
+    visitOff: ["Visit logging is off for this browser.", "本浏览器已关闭访问统计。"],
+    visitBlocked: ["Your browser’s privacy settings have disabled visit logging.", "浏览器的隐私设置已关闭访问统计。"],
+    visitDisable: ["Turn off visit logging", "关闭访问统计"],
+    visitEnable: ["Turn on visit logging", "开启访问统计"],
     wishMode: ["Wish options", "许愿选项"],
     privateTab: ["Private", "仅自己"],
     shareTab: ["Share", "公开挂上"],

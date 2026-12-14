@@ -1,0 +1,81 @@
+*{box-sizing:border-box} [hidden],.defs{display:none!important}
+:root{--pine:#123d35;--ink:#15342f;--gold:#ebcc90;--rule:#dce1db;--muted:#57716a;color:var(--ink);background:#f5f5ef;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+body,p,h1,h2{margin:0}button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;text-decoration:none}
+button,input{padding:8px 15px;border:1px solid #c6d3ce;border-radius:10px;background:white;font-size:14px}
+button:hover{border-color:var(--pine);background:#f2f6f1}button:disabled{opacity:.46;cursor:default}
+:focus-visible{outline:3px solid #bf923b;outline-offset:3px}
+h1{font:600 30px/1.35 Georgia,"Songti SC",serif;letter-spacing:.04em}
+h2{font-size:17px}a:hover{text-decoration:underline}
+#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:22px;background:linear-gradient(#00122855,#01152599),url('/village.webp') center/cover}
+.login{max-width:405px;padding:40px 36px 28px;text-align:center;color:#fff9eb;background:linear-gradient(145deg,#102a38f5,#071727f7);border:1px solid #f6d99866;border-radius:26px;box-shadow:0 18px 88px #00101e80}
+.seal{width:68px;height:68px;margin:0 auto 22px;display:grid;place-items:center;border:1px solid #e7c88b80;background:#fcdb8e0a;border-radius:50%}
+svg{width:40px;height:44px;color:var(--gold)}
+.kicker{color:var(--gold);font:12px Georgia,serif;letter-spacing:.21em;text-transform:uppercase}
+.login h1{font-size:32px;margin:10px 0 14px}
+.login p{color:#cfdee4;font-size:14px;line-height:1.8}
+.login .primary{background:linear-gradient(120deg,#fae7be,#e2b971);color:#34210d;border:none;border-radius:30px;width:100%;padding:14px 6px;font-size:16px;font-weight:600;margin:26px auto 10px}
+.primary:hover{filter:brightness(1.07)}
+.login #loginStatus{min-height:28px;color:#f2cd98;font-size:13px;margin-bottom:12px}
+.login a{font-size:13px;color:#bcced9}
+.wrap{width:min(1120px,92%);margin:auto}
+#desk{padding-bottom:40px}
+header{background:var(--pine);color:white}
+.mast,.line,.tools,.tabs,#filter{display:flex;align-items:center;gap:12px}
+.mast{min-height:84px}.mast strong{font:600 21px "Songti SC",serif;letter-spacing:.08em}
+.mast .kicker{font-size:10px;margin-top:4px}
+.mast a{margin-left:auto;font-size:14px}
+.mast button{color:#ffe9c2;background:#ffffff09;border-color:#ffe4b366}
+.title,footer,.tools{justify-content:space-between}
+.title{margin:32px 0 18px}.title time,.caption,small,.tools p,footer{color:var(--muted);font-size:13px;font-weight:400}
+#cards,#breakdown{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}
+#cards div,.panel{min-width:0;background:white;border:1px solid var(--rule);border-radius:17px;box-shadow:0 3px 10px #16362c04}
+#cards div{padding:18px 22px;font-size:14px;color:var(--muted)}
+#cards div:first-child{color:#fff5df;background:linear-gradient(140deg,#123d35,#205145);border:none}
+#cards strong{display:block;font:36px/1.2 Georgia,serif;margin-top:9px;color:var(--pine);font-variant-numeric:tabular-nums}
+#cards div:first-child strong{color:var(--gold)}
+.caption{margin:12px 2px 22px}
+.tabs{gap:26px;border-bottom:1px solid var(--rule);padding:0 22px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:17px 0 14px;background:transparent;color:var(--muted);font-weight:600;font-size:16px}
+.tabs [aria-pressed=true]{color:var(--pine);border-color:var(--pine)}
+.tools,footer{padding:15px 22px;flex-wrap:wrap}
+#filter{gap:6px}input{min-width:0;width:205px}
+#filter button{background:var(--pine);color:white}
+#notice{padding:8px 20px 18px;color:#8b4a27}
+table{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed}
+th,td{padding:14px 18px;text-align:left;overflow-wrap:anywhere;border-block:1px solid #e7ebe6}
+th{background:#f6f8f5;color:var(--muted);font-size:13px;font-weight:500;padding-block:10px}
+td:first-child,th:first-child{width:20%;font-variant-numeric:tabular-nums}
+.visits td:nth-child(2),.visits th:nth-child(2){width:27%}
+.visits td:nth-child(2){font:13px/1.5 ui-monospace,monospace}
+.visits td:nth-child(3),.visits th:nth-child(3){width:27%}
+.wishes td:nth-child(3),.wishes th:nth-child(3){width:48%}
+tr:hover td{background:#fbfcfa}
+.danger{color:#a0362c;border-color:#eed3ce;font-size:13px;padding:5px 12px}
+.empty{text-align:center;padding:55px 15px;border-block:1px solid var(--rule);color:var(--muted)}
+#breakdown{grid-template-columns:1fr 1fr;margin-top:18px}
+#breakdown section{padding:20px 22px}
+h2 small{margin-left:7px}
+#breakdown .line{justify-content:space-between;border-top:1px solid #e7ebe6;margin-top:12px;padding-top:12px;font-size:14px}
+dialog{border:none;border-radius:18px;padding:26px;color:var(--ink);width:min(92vw,420px)}
+dialog::backdrop{background:#041e1acc;backdrop-filter:blur(3px)}
+dialog p{margin:16px 0;color:var(--muted);font-size:14px}
+#excerpt{padding:14px;border-radius:10px;background:#f6f3e9;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+dialog .line{justify-content:flex-end}
+#remove{background:#9e3026;color:white;border:none}
+@media(max-width:760px){
+ #gate{background-image:linear-gradient(#04132b44,#011429a6),url('/portrait.webp')}
+ .login{padding:30px 22px 22px}.login h1{font-size:28px}
+ .mast{gap:6px;min-height:72px}.mast svg{width:29px}.mast strong{font-size:17px}.mast a,.mast button{font-size:12px}.mast button{padding:7px 9px}
+ .title{margin:22px 0 14px}.title h1{font-size:23px}.title time{font-size:12px}
+ #cards{grid-template-columns:1fr 1fr;gap:9px}#cards div{padding:15px}#cards strong{font-size:30px}
+ .caption{font-size:12px}.tools,footer,.tabs{padding-inline:15px}.tools{gap:8px}
+ #filter{width:100%}input{flex:1;font-size:16px}
+ table,tbody,tr,td{display:block}thead{display:none}
+ tr{padding:10px 15px;border-block:1px solid var(--rule);margin-top:-1px}
+ #records td{padding:5px 0;width:100%;display:grid;grid-template-columns:65px 1fr;border:none;gap:7px;align-items:baseline;justify-items:start}
+ td:before{content:attr(data-label);font:13px/1.5 -apple-system,sans-serif;color:var(--muted)}
+ td span{max-width:100%;min-width:0}
+ footer button{padding:7px 9px}footer .line{gap:5px}
+ #breakdown{grid-template-columns:1fr}#breakdown section{padding:16px}
+}
+@media(max-width:370px){.mast svg,.title time{display:none}.mast .kicker{font-size:8px}.wrap{width:94%}}
